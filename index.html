@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cita Previa — Test Paneli (Demo)</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Cita Previa Extranjería — Test Paneli</h1>
+    <p class="sub">Adım adım akış simülasyonu: il → ofis/trámite → erişim → belge → Solicitar Cita → sonuç</p>
+  </div>
+  <span class="badge demo">DEMO / TEST MODU</span>
+</header>
+<div class="notice" role="note">
+  ⚠️ Bu panel <strong>gerçek randevu oluşturmaz</strong> ve resmi siteye veri göndermez.
+  Anti-bot atlanmaz, sms24 gibi paylaşılan numaralardan otomatik kod çekilmez (kodlar herkese açık olur).
+  Amaç akışı yerelde test etmek: hata/olumsuz durumları yan panelde görmek.
+</div>
+
+<main class="layout">
+  <section class="form-col" id="formCol">
+
+    <!-- 1 -->
+    <article class="card" id="step1">
+      <h2>1. Provincia <span class="req">zorunlu</span></h2>
+      <label for="province">İl seç <span class="muted">(Selecciona Provincia)</span></label>
+      <select id="province"><option value="">Selecciona Provincia ...</option></select>
+      <p class="hint" id="provinceHint"></p>
+      <button type="button" class="primary" id="btnStep1">Aceptar →</button>
+      <p class="err" id="err1" hidden></p>
+    </article>
+
+    <!-- 2 -->
+    <article class="card" id="step2" hidden>
+      <h2>2. Oficina + Trámite</h2>
+      <label for="office">Ofis <span class="muted">(opsiyonel — seçmesen de olur, varsayılan: Cualquier oficina)</span></label>
+      <select id="office"></select>
+      <p class="hint" id="officeHint"></p>
+
+      <div class="priority-box">
+        <h3>⭐ Sık kullanılan trámites (öncelikli)</h3>
+        <div id="priorityChips" class="chips"></div>
+      </div>
+
+      <label for="tramite0">Trámite — Grupo 0 (Genel)</label>
+      <select id="tramite0"></select>
+      <label for="tramite1">Trámite — Grupo 1 (Policía)</label>
+      <select id="tramite1"></select>
+      <p class="hint">İki grup birbirini dışlar: birinde seçim yapınca diğeri sıfırlanır. <code>-1</code> = seçim yok.</p>
+      <p class="hint" id="tramiteMsg" aria-live="polite"></p>
+      <button type="button" class="primary" id="btnStep2">Aceptar →</button>
+      <p class="err" id="err2" hidden></p>
+    </article>
+
+    <!-- 3 -->
+    <article class="card" id="step3" hidden>
+      <h2>3. Erişim yöntemi <span class="req">birini seç</span></h2>
+      <div class="access-grid">
+        <label class="access-card selected" id="cardSin">
+          <input type="radio" name="access" value="sin-clave" checked>
+          <strong>Presentación sin Cl@ve</strong>
+          <span>Önceliğimiz bu. Sonraki sayfada belge bilgileri girilir.</span>
+        </label>
+        <label class="access-card" id="cardCon">
+          <input type="radio" name="access" value="con-clave">
+          <strong>Presentación con Cl@ve</strong>
+          <span>İkincil seçenek. Dış giriş sayfasına gider; sertifika/giriş kullanıcıya aittir, panel istemez.</span>
+        </label>
+      </div>
+      <button type="button" class="primary" id="btnStep3">Devam →</button>
+    </article>
+
+    <!-- 4 -->
+    <article class="card" id="step4" hidden>
+      <h2>4. Belge bilgileri</h2>
+      <fieldset class="doc-types">
+        <legend>Belge tipi (birini seç)</legend>
+        <label><input type="radio" name="doctype" value="NIE"> N.I.E.</label>
+        <label><input type="radio" name="doctype" value="DNI" checked> D.N.I. <span class="muted">(sitede varsayılan)</span></label>
+        <label><input type="radio" name="doctype" value="PASAPORTE"> PASAPORTE</label>
+      </fieldset>
+
+      <label for="docNumber" id="docLabel">D.N.I. numarası</label>
+      <input type="text" id="docNumber" maxlength="9" autocomplete="off" placeholder="Belge numaran (yerelde kalır, gönderilmez)">
+      <label for="fullName">Ad Soyad <span class="muted">(Nombre y apellidos)</span></label>
+      <input type="text" id="fullName" maxlength="50" autocomplete="name" placeholder="Ad Soyad">
+      <p class="warn" id="nameWarn" hidden></p>
+      <p class="hint" id="docCheck" aria-live="polite"></p>
+      <button type="button" class="primary" id="btnStep4">Aceptar (btnEnviar) →</button>
+      <p class="err" id="err4" hidden></p>
+    </article>
+
+    <!-- 5 -->
+    <article class="card" id="step5" hidden>
+      <h2>5. Opciones de la cita</h2>
+      <p class="hint">Kimlik doğrulandı (maskeli): <strong id="identitySummary"></strong></p>
+      <div class="row">
+        <button type="button" class="primary" id="btnSolicitar">Solicitar Cita</button>
+        <button type="button" class="secondary" disabled title="Demo modunda pasif">Consultar Citas</button>
+        <button type="button" class="danger" id="btnAnular">Anular Cita</button>
+        <button type="button" class="secondary" id="btnRestart5">Baştan başla</button>
+      </div>
+      <p class="hint">En yakın seçenek kuralı: slot çıkarsa <strong>en erken tarih + en erken saat</strong> seçilir.</p>
+    </article>
+
+    <!-- Sonuç / slot -->
+    <article class="card" id="stepResult" hidden>
+      <div id="resultBody"></div>
+    </article>
+
+    <!-- 6 iletişim -->
+    <article class="card" id="step6" hidden>
+      <h2>6. İletişim + doğrulama kodu <span class="muted">(opsiyonel, ayrı)</span></h2>
+      <p class="hint">Kendi e-posta/telefonunu girersen kod sana gelir; panel kodu senden manuel ister.
+      Paylaşılan geçici numaralardan otomatik kod çekilmez. Test için sağdaki <em>simüle SMS kutusu</em> kodu gösterir.</p>
+      <label><input type="checkbox" id="notifyEmail" checked> E-posta bildirimi gönder (simüle)</label>
+      <label for="email">E-posta</label>
+      <input type="email" id="email" autocomplete="email" placeholder="ornek@mail.com">
+      <label><input type="checkbox" id="notifySms" checked> SMS gönder (simüle)</label>
+      <label for="phone">Telefon (İspanya: +34 gerekmez, 9 hane yazman yeterli)</label>
+      <input type="tel" id="phone" autocomplete="tel" placeholder="612345678">
+      <p class="hint" id="phoneNorm"></p>
+      <div class="row">
+        <button type="button" class="primary" id="btnSendCode">Kodu gönder (simüle)</button>
+      </div>
+      <label for="code">Doğrulama kodu</label>
+      <input type="text" id="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="6 haneli kod">
+      <div class="row">
+        <button type="button" class="primary" id="btnVerify">Onayla</button>
+        <button type="button" class="secondary" id="btnSkipContact">İletişim vermeden bitir (test)</button>
+      </div>
+      <p class="err" id="err6" hidden></p>
+    </article>
+
+    <article class="card success" id="stepDone" hidden>
+      <h2>✓ Test tamamlandı</h2>
+      <div id="doneBody"></div>
+      <button type="button" class="primary" id="btnNewPerson">Yeni kişi / Baştan başla (bilgileri temizle)</button>
+    </article>
+  </section>
+
+  <!-- Yan panel -->
+  <aside class="side" aria-label="Durum paneli">
+    <div class="side-card">
+      <h2>Yan Panel — Durum</h2>
+      <div id="statusBox" class="status idle" aria-live="polite">Hazır. 1. adımdan başla.</div>
+      <dl class="summary">
+        <dt>İl</dt><dd id="sumProvince">—</dd>
+        <dt>Ofis</dt><dd id="sumOffice">—</dd>
+        <dt>Trámite</dt><dd id="sumTramite">—</dd>
+        <dt>Erişim</dt><dd id="sumAccess">—</dd>
+        <dt>Belge</dt><dd id="sumDoc">—</dd>
+        <dt>Slot</dt><dd id="sumSlot">—</dd>
+        <dt>Deneme</dt><dd id="sumAttempt">0</dd>
+        <dt>Son deneme</dt><dd id="sumLast">—</dd>
+      </dl>
+    </div>
+
+    <div class="side-card">
+      <h3>Test senaryosu</h3>
+      <label><input type="radio" name="scenario" value="no-slots" checked> Boş yok (sin Cl@ve mesajı)</label>
+      <label><input type="radio" name="scenario" value="slots"> En yakın slot var</label>
+      <p class="hint">Gerçek sitede bu sonuçlar sitenin kendisine aittir; burada akışı test etmek için simüle edilir.</p>
+    </div>
+
+    <div class="side-card">
+      <h3>📥 Simüle SMS kutusu</h3>
+      <div id="smsInbox" class="inbox"><p class="muted">Henüz SMS yok. Kod gönderince burada görünecek (simülasyon).</p></div>
+      <h3>✉️ Simüle e-posta</h3>
+      <div id="mailLog" class="inbox"><p class="muted">Henüz e-posta yok.</p></div>
+    </div>
+
+    <div class="side-card">
+      <h3>Deneme kaydı</h3>
+      <ol id="attemptLog" class="log"></ol>
+    </div>
+  </aside>
+</main>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
