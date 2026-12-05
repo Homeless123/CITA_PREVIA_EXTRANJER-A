@@ -1,0 +1,26 @@
+{
+  "name": "cita-previa-test-paneli",
+  "version": "1.0.0",
+  "description": "Cita previa akisi icin test/demo paneli (statik, bagimlilik yok)",
+  "main": "app.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests/flow.test.mjs",
+    "serve": "python3 -m http.server 8000 --bind 0.0.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Homeless123/CITA_PREVIA_EXTRANJER-A.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Homeless123/CITA_PREVIA_EXTRANJER-A/issues"
+  },
+  "homepage": "https://github.com/Homeless123/CITA_PREVIA_EXTRANJER-A#readme",
+  "private": true,
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  }
+}

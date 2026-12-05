@@ -66,7 +66,8 @@
   function go(id) { $(id).hidden = false; $(id).scrollIntoView({ behavior: "smooth", block: "start" }); }
 
   /* --- 1: il --- */
-  fillSelect($("province"), D.provinces, "Selecciona Provincia ...");
+  /* provinces verisi [ad, yol] seklinde; select value=yol, text=ad olmali */
+  fillSelect($("province"), D.provinces.map(function (p) { return [p[1], p[0]]; }), "Selecciona Provincia ...");
   $("province").addEventListener("change", function () {
     var v = this.value;
     $("provinceHint").textContent = v ? ("Gidilecek yol (demo): " + v) : "";

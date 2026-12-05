@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cita Previa — Test Paneli (Demo)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef1f5;color:#16202a}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:20px 24px 8px;flex-wrap:wrap}
+.top h1{margin:0;font-size:22px}
+.sub{margin:4px 0 0;color:#52606d}
+.badge{background:#b45309;color:#fff;font-weight:700;padding:6px 12px;border-radius:999px;font-size:13px}
+.notice{margin:8px 24px;background:#fff7e6;border:1px solid #f0d48a;border-radius:10px;padding:12px 16px;line-height:1.5}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;padding:16px 24px 32px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.side{position:static!important}}
+.card{background:#fff;border:1px solid #d9e2ec;border-radius:12px;padding:18px;margin-bottom:16px;box-shadow:0 1px 3px rgba(16,42,67,.08)}
+.card h2{margin-top:0;font-size:18px}
+.card h3{font-size:15px}
+.card.success{border-color:#8fd19a;background:#f2fbf4}
+label{display:block;margin:12px 0 6px;font-weight:600}
+input[type=text],input[type=email],input[type=tel],select{width:100%;padding:10px;border:1px solid #9fb3c8;border-radius:8px;font-size:15px;background:#fff}
+input:focus,select:focus{outline:2px solid #2563eb;outline-offset:1px}
+button{cursor:pointer;border-radius:8px;padding:10px 16px;font-size:15px;font-weight:600;border:1px solid transparent}
+button.primary{background:#1d4ed8;color:#fff}
+button.primary:hover{background:#1e40af}
+button.secondary{background:#e8eef4;color:#16202a;border-color:#c3d0de}
+button.danger{background:#fff;color:#b91c1c;border-color:#f0b4b4}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.hint{color:#52606d;font-size:13px;line-height:1.5}
+.muted{color:#829ab1;font-weight:400}
+.req{background:#e0e7ff;color:#3730a3;border-radius:999px;font-size:11px;padding:2px 8px;vertical-align:middle}
+.err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:10px;margin-top:12px}
+.warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:8px;padding:10px;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;border-radius:999px;padding:6px 12px;font-size:13px}
+.chip:hover{background:#dbeafe}
+.priority-box{background:#f8fafc;border:1px dashed #c3d0de;border-radius:10px;padding:12px;margin-top:14px}
+.access-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.access-grid{grid-template-columns:1fr}}
+.access-card{border:2px solid #d9e2ec;border-radius:10px;padding:14px;display:block;margin:0;cursor:pointer}
+.access-card.selected{border-color:#1d4ed8;background:#eff6ff}
+.access-card span{display:block;font-weight:400;color:#52606d;font-size:13px;margin-top:6px}
+.doc-types{display:flex;gap:18px;flex-wrap:wrap;border:1px solid #d9e2ec;border-radius:8px;padding:12px}
+.doc-types label{margin:0;font-weight:600}
+.side{position:sticky;top:16px}
+.side-card{background:#fff;border:1px solid #d9e2ec;border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(16,42,67,.08)}
+.side-card h2,.side-card h3{margin-top:0}
+.status{border-radius:10px;padding:12px;line-height:1.5;font-weight:600;margin-bottom:14px}
+.status.idle{background:#f1f5f9;border:1px solid #cbd5e1}
+.status.ok{background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46}
+.status.err{background:#fef2f2;border:1px solid #fca5a5;color:#991b1b}
+.status.warn{background:#fffbeb;border:1px solid #fcd34d;color:#92400e}
+.status.info{background:#eff6ff;border:1px solid #93c5fd;color:#1e3a8a}
+.summary{display:grid;grid-template-columns:96px 1fr;gap:6px 10px;font-size:14px}
+.summary dt{color:#52606d;font-weight:600}
+.summary dd{margin:0;word-break:break-word}
+.inbox{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px;font-size:13px;max-height:220px;overflow:auto}
+.inbox .sms{background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:8px;margin-bottom:8px}
+.inbox .code{font-family:ui-monospace,monospace;font-weight:700;letter-spacing:2px}
+.log{font-size:13px;line-height:1.6;padding-left:20px}
+.slot-list{display:grid;gap:8px;margin:12px 0}
+.slot{border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px}
+.slot.nearest{border-color:#1d4ed8;background:#eff6ff}
+.site-msg{background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:12px;line-height:1.5}
+.site-msg strong.red{color:#b91c1c}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Cita Previa Extranjería — Test Paneli</h1>
+    <p class="sub">Adım adım akış simülasyonu: il → ofis/trámite → erişim → belge → Solicitar Cita → sonuç</p>
+  </div>
+  <span class="badge demo">DEMO / TEST MODU</span>
+</header>
+<div class="notice" role="note">
+  ⚠️ Bu panel <strong>gerçek randevu oluşturmaz</strong> ve resmi siteye veri göndermez.
+  Anti-bot atlanmaz, sms24 gibi paylaşılan numaralardan otomatik kod çekilmez (kodlar herkese açık olur).
+  Amaç akışı yerelde test etmek: hata/olumsuz durumları yan panelde görmek.
+</div>
+
+<main class="layout">
+  <section class="form-col" id="formCol">
+
+    <!-- 1 -->
+    <article class="card" id="step1">
+      <h2>1. Provincia <span class="req">zorunlu</span></h2>
+      <label for="province">İl seç <span class="muted">(Selecciona Provincia)</span></label>
+      <select id="province"><option value="">Selecciona Provincia ...</option></select>
+      <p class="hint" id="provinceHint"></p>
+      <button type="button" class="primary" id="btnStep1">Aceptar →</button>
+      <p class="err" id="err1" hidden></p>
+    </article>
+
+    <!-- 2 -->
+    <article class="card" id="step2" hidden>
+      <h2>2. Oficina + Trámite</h2>
+      <label for="office">Ofis <span class="muted">(opsiyonel — seçmesen de olur, varsayılan: Cualquier oficina)</span></label>
+      <select id="office"></select>
+      <p class="hint" id="officeHint"></p>
+
+      <div class="priority-box">
+        <h3>⭐ Sık kullanılan trámites (öncelikli)</h3>
+        <div id="priorityChips" class="chips"></div>
+      </div>
+
+      <label for="tramite0">Trámite — Grupo 0 (Genel)</label>
+      <select id="tramite0"></select>
+      <label for="tramite1">Trámite — Grupo 1 (Policía)</label>
+      <select id="tramite1"></select>
+      <p class="hint">İki grup birbirini dışlar: birinde seçim yapınca diğeri sıfırlanır. <code>-1</code> = seçim yok.</p>
+      <p class="hint" id="tramiteMsg" aria-live="polite"></p>
+      <button type="button" class="primary" id="btnStep2">Aceptar →</button>
+      <p class="err" id="err2" hidden></p>
+    </article>
+
+    <!-- 3 -->
+    <article class="card" id="step3" hidden>
+      <h2>3. Erişim yöntemi <span class="req">birini seç</span></h2>
+      <div class="access-grid">
+        <label class="access-card selected" id="cardSin">
+          <input type="radio" name="access" value="sin-clave" checked>
+          <strong>Presentación sin Cl@ve</strong>
+          <span>Önceliğimiz bu. Sonraki sayfada belge bilgileri girilir.</span>
+        </label>
+        <label class="access-card" id="cardCon">
+          <input type="radio" name="access" value="con-clave">
+          <strong>Presentación con Cl@ve</strong>
+          <span>İkincil seçenek. Dış giriş sayfasına gider; sertifika/giriş kullanıcıya aittir, panel istemez.</span>
+        </label>
+      </div>
+      <button type="button" class="primary" id="btnStep3">Devam →</button>
+    </article>
+
+    <!-- 4 -->
+    <article class="card" id="step4" hidden>
+      <h2>4. Belge bilgileri</h2>
+      <fieldset class="doc-types">
+        <legend>Belge tipi (birini seç)</legend>
+        <label><input type="radio" name="doctype" value="NIE"> N.I.E.</label>
+        <label><input type="radio" name="doctype" value="DNI" checked> D.N.I. <span class="muted">(sitede varsayılan)</span></label>
+        <label><input type="radio" name="doctype" value="PASAPORTE"> PASAPORTE</label>
+      </fieldset>
+
+      <label for="docNumber" id="docLabel">D.N.I. numarası</label>
+      <input type="text" id="docNumber" maxlength="9" autocomplete="off" placeholder="Belge numaran (yerelde kalır, gönderilmez)">
+      <label for="fullName">Ad Soyad <span class="muted">(Nombre y apellidos)</span></label>
+      <input type="text" id="fullName" maxlength="50" autocomplete="name" placeholder="Ad Soyad">
+      <p class="warn" id="nameWarn" hidden></p>
+      <p class="hint" id="docCheck" aria-live="polite"></p>
+      <button type="button" class="primary" id="btnStep4">Aceptar (btnEnviar) →</button>
+      <p class="err" id="err4" hidden></p>
+    </article>
+
+    <!-- 5 -->
+    <article class="card" id="step5" hidden>
+      <h2>5. Opciones de la cita</h2>
+      <p class="hint">Kimlik doğrulandı (maskeli): <strong id="identitySummary"></strong></p>
+      <div class="row">
+        <button type="button" class="primary" id="btnSolicitar">Solicitar Cita</button>
+        <button type="button" class="secondary" disabled title="Demo modunda pasif">Consultar Citas</button>
+        <button type="button" class="danger" id="btnAnular">Anular Cita</button>
+        <button type="button" class="secondary" id="btnRestart5">Baştan başla</button>
+      </div>
+      <p class="hint">En yakın seçenek kuralı: slot çıkarsa <strong>en erken tarih + en erken saat</strong> seçilir.</p>
+    </article>
+
+    <!-- Sonuç / slot -->
+    <article class="card" id="stepResult" hidden>
+      <div id="resultBody"></div>
+    </article>
+
+    <!-- 6 iletişim -->
+    <article class="card" id="step6" hidden>
+      <h2>6. İletişim + doğrulama kodu <span class="muted">(opsiyonel, ayrı)</span></h2>
+      <p class="hint">Kendi e-posta/telefonunu girersen kod sana gelir; panel kodu senden manuel ister.
+      Paylaşılan geçici numaralardan otomatik kod çekilmez. Test için sağdaki <em>simüle SMS kutusu</em> kodu gösterir.</p>
+      <label><input type="checkbox" id="notifyEmail" checked> E-posta bildirimi gönder (simüle)</label>
+      <label for="email">E-posta</label>
+      <input type="email" id="email" autocomplete="email" placeholder="ornek@mail.com">
+      <label><input type="checkbox" id="notifySms" checked> SMS gönder (simüle)</label>
+      <label for="phone">Telefon (İspanya: +34 gerekmez, 9 hane yazman yeterli)</label>
+      <input type="tel" id="phone" autocomplete="tel" placeholder="612345678">
+      <p class="hint" id="phoneNorm"></p>
+      <div class="row">
+        <button type="button" class="primary" id="btnSendCode">Kodu gönder (simüle)</button>
+      </div>
+      <label for="code">Doğrulama kodu</label>
+      <input type="text" id="code" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="6 haneli kod">
+      <div class="row">
+        <button type="button" class="primary" id="btnVerify">Onayla</button>
+        <button type="button" class="secondary" id="btnSkipContact">İletişim vermeden bitir (test)</button>
+      </div>
+      <p class="err" id="err6" hidden></p>
+    </article>
+
+    <article class="card success" id="stepDone" hidden>
+      <h2>✓ Test tamamlandı</h2>
+      <div id="doneBody"></div>
+      <button type="button" class="primary" id="btnNewPerson">Yeni kişi / Baştan başla (bilgileri temizle)</button>
+    </article>
+  </section>
+
+  <!-- Yan panel -->
+  <aside class="side" aria-label="Durum paneli">
+    <div class="side-card">
+      <h2>Yan Panel — Durum</h2>
+      <div id="statusBox" class="status idle" aria-live="polite">Hazır. 1. adımdan başla.</div>
+      <dl class="summary">
+        <dt>İl</dt><dd id="sumProvince">—</dd>
+        <dt>Ofis</dt><dd id="sumOffice">—</dd>
+        <dt>Trámite</dt><dd id="sumTramite">—</dd>
+        <dt>Erişim</dt><dd id="sumAccess">—</dd>
+        <dt>Belge</dt><dd id="sumDoc">—</dd>
+        <dt>Slot</dt><dd id="sumSlot">—</dd>
+        <dt>Deneme</dt><dd id="sumAttempt">0</dd>
+        <dt>Son deneme</dt><dd id="sumLast">—</dd>
+      </dl>
+    </div>
+
+    <div class="side-card">
+      <h3>Test senaryosu</h3>
+      <label><input type="radio" name="scenario" value="no-slots" checked> Boş yok (sin Cl@ve mesajı)</label>
+      <label><input type="radio" name="scenario" value="slots"> En yakın slot var</label>
+      <p class="hint">Gerçek sitede bu sonuçlar sitenin kendisine aittir; burada akışı test etmek için simüle edilir.</p>
+    </div>
+
+    <div class="side-card">
+      <h3>📥 Simüle SMS kutusu</h3>
+      <div id="smsInbox" class="inbox"><p class="muted">Henüz SMS yok. Kod gönderince burada görünecek (simülasyon).</p></div>
+      <h3>✉️ Simüle e-posta</h3>
+      <div id="mailLog" class="inbox"><p class="muted">Henüz e-posta yok.</p></div>
+    </div>
+
+    <div class="side-card">
+      <h3>Deneme kaydı</h3>
+      <ol id="attemptLog" class="log"></ol>
+    </div>
+  </aside>
+</main>
+
+<script>
+/* Veri: 1. sayfa il listesi (snippet), 2. sayfa Barcelona ofisleri,
+   3. sayfa tramite gruplari. Kodlar option value'sundan; sira/index'ten turetilmez. */
+window.APP_DATA = {
+  provinces: [
+    ["A Coruña","/icpplus/citar?p=15&locale=es"],["Albacete","/icpplus/citar?p=2&locale=es"],
+    ["Alicante","/icpco/citar?p=3&locale=es"],["Almería","/icpplus/citar?p=4&locale=es"],
+    ["Araba","/icpplus/citar?p=1&locale=es"],["Asturias","/icpplus/citar?p=33&locale=es"],
+    ["Ávila","/icpplus/citar?p=5&locale=es"],["Badajoz","/icpplus/citar?p=6&locale=es"],
+    ["Barcelona","/icpplustieb/citar?p=8&locale=es"],["Bizkaia","/icpplus/citar?p=48&locale=es"],
+    ["Burgos","/icpplus/citar?p=9&locale=es"],["Cáceres","/icpplus/citar?p=10&locale=es"],
+    ["Cádiz","/icpplus/citar?p=11&locale=es"],["Cantabria","/icpplus/citar?p=39&locale=es"],
+    ["Castellón","/icpplus/citar?p=12&locale=es"],["Ceuta","/icpplus/citar?p=51&locale=es"],
+    ["Ciudad Real","/icpplus/citar?p=13&locale=es"],["Córdoba","/icpplus/citar?p=14&locale=es"],
+    ["Cuenca","/icpplus/citar?p=16&locale=es"],["Gipuzkoa","/icpplus/citar?p=20&locale=es"],
+    ["Girona","/icpplus/citar?p=17&locale=es"],["Granada","/icpplus/citar?p=18&locale=es"],
+    ["Guadalajara","/icpplus/citar?p=19&locale=es"],["Huelva","/icpplus/citar?p=21&locale=es"],
+    ["Huesca","/icpplus/citar?p=22&locale=es"],["Illes Balears","/icpplustie/citar?p=7&locale=es"],
+    ["Jaén","/icpplus/citar?p=23&locale=es"],["La Rioja","/icpplus/citar?p=26&locale=es"],
+    ["Las Palmas","/icpplustie/citar?p=35&locale=es"],["León","/icpplus/citar?p=24&locale=es"],
+    ["Lleida","/icpplus/citar?p=25&locale=es"],["Lugo","/icpplus/citar?p=27&locale=es"],
+    ["Madrid","/icpplustiem/citar?p=28&locale=es"],["Málaga","/icpplustie/citar?p=29&locale=es"],
+    ["Melilla","/icpplus/citar?p=52&locale=es"],["Murcia","/icpplus/citar?p=30&locale=es"],
+    ["Navarra","/icpplus/citar?p=31&locale=es"],["Ourense","/icpplus/citar?p=32&locale=es"],
+    ["Palencia","/icpplus/citar?p=34&locale=es"],["Pontevedra","/icpplus/citar?p=36&locale=es"],
+    ["Salamanca","/icpplus/citar?p=37&locale=es"],["S.Cruz Tenerife","/icpco/citar?p=38&locale=es"],
+    ["Segovia","/icpplus/citar?p=40&locale=es"],["Sevilla","/icpplus/citar?p=41&locale=es"],
+    ["Soria","/icpplus/citar?p=42&locale=es"],["Tarragona","/icpplus/citar?p=43&locale=es"],
+    ["Teruel","/icpplus/citar?p=44&locale=es"],["Toledo","/icpplus/citar?p=45&locale=es"],
+    ["Valencia","/icpplus/citar?p=46&locale=es"],["Valladolid","/icpplus/citar?p=47&locale=es"],
+    ["Zamora","/icpplus/citar?p=49&locale=es"],["Zaragoza","/icpplus/citar?p=50&locale=es"]
+  ],
+  officesBarcelona: [
+    ["99","Cualquier oficina"],
+    ["18","CNP COMISARIA BADALONA, AVDA. DELS VENTS, 9, BADALONA"],
+    ["19","CNP COMISARIA CASTELLDEFELS, PLAÇA DE L'ESPERANTO, 4, CASTELLDEFELS"],
+    ["20","CNP COMISARIA CERDANYOLA DEL VALLES, VERGE DE LES FEIXES, 4, CERDANYOLA DEL VALLES"],
+    ["21","CNP COMISARIA CORNELLA DE LLOBREGAT, AV. SANT ILDEFONS, S/N, CORNELLA DE LLOBREGAT"],
+    ["23","CNP COMISARIA EL PRAT DE LLOBREGAT, CENTRE, 4, EL PRAT DE LLOBREGAT"],
+    ["28","CNP COMISARIA GRANOLLERS, RICOMA, 65, GRANOLLERS"],
+    ["26","CNP COMISARIA IGUALADA, PRAT DE LA RIBA, 13, IGUALADA"],
+    ["17","CNP COMISARIA LHOSPITALET DE LLOBREGAT, Rbla. Just Oliveres, 43, L'HOSPITALET DE LLOBREGAT"],
+    ["38","CNP COMISARIA MANRESA, SOLER I MARCH, 5, MANRESA"],
+    ["27","CNP COMISARIA MATARO, AV. GATASSA, 15, MATARO"],
+    ["31","CNP COMISARIA MONTCADA I REIXAC, MAJOR, 38, MONTCADA I REIXAC"],
+    ["32","CNP COMISARIA RIPOLLET, TAMARIT, 78, RIPOLLET"],
+    ["29","CNP COMISARIA RUBI, TERRASSA, 16, RUBI"],
+    ["30","CNP COMISARIA SABADELL, BATLLEVELL, 115, SABADELL"],
+    ["33","CNP COMISARIA SANT ADRIA DEL BESOS, AV. JOAN XXIII, 2, SANT ADRIA DEL BESOS"],
+    ["24","CNP COMISARIA SANT BOI DE LLOBREGAT, RIERA BASTÉ, 43, SANT BOI DE LLOBREGAT"],
+    ["34","CNP COMISARIA SANT CUGAT DEL VALLES, VALLES, 1, SANT CUGAT DEL VALLES"],
+    ["22","CNP COMISARIA SANT FELIU DE LLOBREGAT, CARRERETES, 9, SANT FELIU DE LLOBREGAT"],
+    ["35","CNP COMISARIA SANTA COLOMA DE GRAMENET, IRLANDA, 67, SANTA COLOMA DE GRAMENET"],
+    ["36","CNP COMISARIA TERRASSA, BALDRICH, 13, TERRASSA"],
+    ["37","CNP COMISARIA VIC, BISBE MORGADES, 4, VIC"],
+    ["25","CNP COMISARIA VILADECANS, AVDA. BALLESTER, 2, VILADECANS"],
+    ["46","CNP COMISARIA VILAFRANCA DEL PENEDES, Avinguda Ronda del Mar, 109, VILAFRANCA DEL PENEDES"],
+    ["49","CNP COMISARIA VILANOVA I LA GELTRU, CARRER D'OLÉRDOLA, 47, Vilanova i la Geltrú"],
+    ["47","CNP GUADALAJARA, Guadalajara, 1, Barcelona"],
+    ["14","CNP MALLORCA GRANADOS, MALLORCA, 213, BARCELONA"],
+    ["43","CNP PSJ PLANTA BAJA, PASSEIG SANT JOAN, 189, BARCELONA"],
+    ["16","CNP RAMBLA GUIPUSCOA 74, RAMBLA GUIPUSCOA, 74, BARCELONA"],
+    ["102","Oficina unificada Generalitat/Estado - Información Extranjería, Gran Vía de les Corts Catalanes, 641, BARCELONA"]
+  ],
+  tramiteGroups: [
+    {name:"tramiteGrupo[0]", label:"Grupo 0 — Genel", options:[
+      ["4140","CONSULTA DE INFORMACIÓN GENERAL"],["4139","CONSULTA DEL ESTADO DE TRAMITACIÓN"],
+      ["4141","PRESENTACIÓN DE DOCUMENTOS"],["4142","PRESENTACIÓN DE SOLICITUDES"],
+      ["4143","SOLICITUD DE DUPLICADO (NO TIE POLICIA): EXCLUSIVAMENTE REQUERIMIENTOS, TA Y RESOLUCIONES"]]},
+    {name:"tramiteGrupo[1]", label:"Grupo 1 — Policía", options:[
+      ["20","AUTORIZACIÓN DE REGRESO"],["4118","POLICIA - CERTIFICADOS CONCORDANCIA"],
+      ["4036","POLICIA - RECOGIDA DE TARJETA DE IDENTIDAD DE EXTRANJERO (TIE)"],
+      ["4092","POLICIA - TÍTULOS DE VIAJE"],["4067","POLICIA- EXPEDICIÓN/RENOVACIÓN DE DOCUMENTOS DE SOLICITANTES DE ASILO"],
+      ["4031","POLICIA-ASIGNACIÓN DE NIE"],["4037","POLICIA-CARTA DE INVITACIÓN"],
+      ["4038","POLICIA-CERTIFICADO DE REGISTRO DE CIUDADANO DE LA U.E."],
+      ["4049","POLICIA-CERTIFICADOS (DE RESIDENCIA, DE NO RESIDENCIA Y DE CONCORDANCIA)"],
+      ["4096","POLICIA-CERTIFICADOS Y ASIGNACION NIE"],
+      ["4079","POLICIA-CERTIFICADOS Y ASIGNACION NIE (NO COMUNITARIOS)"],
+      ["4112","POLICÍA TARJETA CONFLICTO UCRANIA–ПОЛІЦІЯ -КАРТКА ДЛЯ ПЕРЕМІЩЕНИХ ОСІБ ВНАСЛІДОК КОНФЛІКТУ В УКРАЇНІ"],
+      ["4130","POLICÍA-ASIGNACIÓN NIE NO RESIDENTE NO COMUNITARIO"],
+      ["4131","POLICÍA-CERTIFICADOS (RESIDENCIA Y CONCORDANCIA)"],
+      ["4094","POLICÍA-EXP.TARJETA ASOCIADA AL ACUERDO DE RETIRADA CIUDADANOS BRITÁNICOS Y SUS FAMILIARES (BREXIT)"],
+      ["4047","POLICÍA-EXPEDICIÓN DE TARJETAS CUYA AUTORIZACIÓN RESUELVE LA DIRECCIÓN GENERAL DE GESTIÓN MIGRATORIA"],
+      ["4088","POLICÍA-RECOGIDA DE LA TIE CUYA AUTORIZACIÓN RESUELVE LA DIRECCIÓN GENERAL DE GESTIÓN MIGRATORIA"],
+      ["4010","POLICÍA-TOMA DE HUELLAS (EXPEDICIÓN DE TARJETA) INICIAL, RENOVACIÓN, DUPLICADO Y LEY 14/2013"]]}
+  ],
+  /* Sık kullanılanlar: tahmin degil, kullanici istegiyle oncelenen config.
+     Istenirse buradan degistirilir. */
+  priorityTramiteValues: ["4010","4031","4038","4036","4096"]
+};
+
+</script>
+<script>
+/* Test paneli mantigi — DEMO: resmi siteye istek gondermez, gercek randevu olusturmaz. */
+(function () {
+  "use strict";
+  var D = window.APP_DATA;
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { attempt: 0, last: null, access: "sin-clave", docType: "DNI", tramite: null, slot: null, code: null };
+
+  function el(tag, text, cls) { var n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
+  function fillSelect(sel, rows, placeholder) {
+    sel.textContent = "";
+    if (placeholder) sel.appendChild(new Option(placeholder, ""));
+    rows.forEach(function (r) { sel.appendChild(new Option(r[1], r[0])); });
+  }
+  function mask(v) { v = String(v || "").trim(); if (v.length <= 2) return "•".repeat(v.length); return v[0] + "•".repeat(Math.max(3, v.length - 2)) + v[v.length - 1]; }
+  function setStatus(kind, text) { var b = $("statusBox"); b.className = "status " + kind; b.textContent = text; }
+  function showErr(id, text) { var e = $(id); if (!text) { e.hidden = true; return; } e.textContent = text; e.hidden = false; }
+  function summary() {
+    $("sumProvince").textContent = $("province").selectedOptions[0] ? $("province").selectedOptions[0].textContent : "—";
+    var off = $("office").selectedOptions[0]; $("sumOffice").textContent = off ? off.textContent : "—";
+    $("sumTramite").textContent = state.tramite ? ("G" + state.tramite.group + " · " + state.tramite.label) : "—";
+    $("sumAccess").textContent = state.access === "con-clave" ? "con Cl@ve" : "sin Cl@ve";
+    var dn = $("docNumber").value.trim();
+    $("sumDoc").textContent = dn ? (state.docType + " · " + mask(dn)) : "—";
+    $("sumSlot").textContent = state.slot ? state.slot.text : "—";
+    $("sumAttempt").textContent = String(state.attempt);
+    $("sumLast").textContent = state.last || "—";
+  }
+  function logAttempt(text) {
+    state.attempt++; state.last = new Date().toLocaleTimeString("tr-TR");
+    var li = el("li", "#" + state.attempt + " · " + state.last + " · " + text);
+    $("attemptLog").prepend(li); summary();
+  }
+  function tramiteSel(group) { return group === 0 ? $("tramite0") : $("tramite1"); }
+  function currentTramite() {
+    for (var g = 0; g < 2; g++) {
+      var s = tramiteSel(g);
+      if (s.value && s.value !== "-1") return { group: g, value: s.value, label: s.selectedOptions[0].textContent };
+    }
+    return null;
+  }
+  function setTramite(group, value) {
+    tramiteSel(group).value = value;
+    tramiteSel(1 - group).value = "-1"; // eliminarSeleccionOtrosGrupos(group)
+    onTramiteChange(group);
+  }
+  function onTramiteChange(group) {
+    var other = tramiteSel(1 - group);
+    if (other.value !== "-1") other.value = "-1";
+    state.tramite = currentTramite();
+    $("tramiteMsg").textContent = state.tramite
+      ? "Seçili: G" + state.tramite.group + " · " + state.tramite.label + " — bilgi mesajı yüklendi (simüle)."
+      : "Trámite seçilmedi (-1).";
+    summary();
+  }
+  function resetToStep1(keepInfo) {
+    ["step2","step3","step4","step5","stepResult","step6","stepDone"].forEach(function (i) { $(i).hidden = true; });
+    if (!keepInfo) {
+      $("province").value = ""; $("docNumber").value = ""; $("fullName").value = "";
+      $("email").value = ""; $("phone").value = ""; $("code").value = "";
+      state.tramite = null; state.slot = null; state.code = null;
+      tramiteSel(0).value = "-1"; tramiteSel(1).value = "-1";
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    summary();
+  }
+  function go(id) { $(id).hidden = false; $(id).scrollIntoView({ behavior: "smooth", block: "start" }); }
+
+  /* --- 1: il --- */
+  /* provinces verisi [ad, yol] seklinde; select value=yol, text=ad olmali */
+  fillSelect($("province"), D.provinces.map(function (p) { return [p[1], p[0]]; }), "Selecciona Provincia ...");
+  $("province").addEventListener("change", function () {
+    var v = this.value;
+    $("provinceHint").textContent = v ? ("Gidilecek yol (demo): " + v) : "";
+    var isBCN = v.indexOf("p=8&") !== -1;
+    fillSelect($("office"), isBCN ? D.officesBarcelona : [["99", "Cualquier oficina"]]);
+    $("officeHint").textContent = isBCN
+      ? "Barcelona ofis listesi (demo veri). Ofis seçmesen de olur."
+      : (v ? "Bu il için demo ofis listesi yok; 'Cualquier oficina' ile devam edilir." : "");
+    summary();
+  });
+  $("btnStep1").addEventListener("click", function () {
+    if (!$("province").value) { showErr("err1", "✗ İl seçilmedi. Önce provincia seç, sonra Aceptar'a bas."); setStatus("err", "✗ Hata: İl (provincia) seçilmedi."); return; }
+    showErr("err1", ""); go("step2");
+    setStatus("ok", "✓ 1. aşama tamam: " + $("province").selectedOptions[0].textContent);
+  });
+
+  /* --- 2: ofis + tramite --- */
+  fillSelect($("office"), [["99", "Cualquier oficina"]]);
+  D.tramiteGroups.forEach(function (g, gi) {
+    fillSelect(tramiteSel(gi), [[ "-1", "Despliega para ver trámites disponibles en esta provincia"]].concat(g.options));
+    tramiteSel(gi).value = "-1";
+    tramiteSel(gi).addEventListener("change", function () { onTramiteChange(gi); });
+  });
+  var chipWrap = $("priorityChips");
+  D.priorityTramiteValues.forEach(function (val) {
+    D.tramiteGroups.forEach(function (g, gi) {
+      g.options.forEach(function (o) {
+        if (o[0] === val) {
+          var b = el("button", o[1].length > 42 ? o[1].slice(0, 42) + "…" : o[1], "chip");
+          b.type = "button"; b.title = o[1];
+          b.addEventListener("click", function () { setTramite(gi, val); });
+          chipWrap.appendChild(b);
+        }
+      });
+    });
+  });
+  $("btnStep2").addEventListener("click", function () {
+    state.tramite = currentTramite();
+    if (!state.tramite) { showErr("err2", "✗ Trámite seçilmedi (-1). Ofis opsiyonel ama trámite zorunlu."); setStatus("err", "✗ Hata: Trámite seçilmedi (-1)."); return; }
+    showErr("err2", ""); go("step3");
+    setStatus("ok", "✓ 2. aşama tamam: " + state.tramite.label);
+  });
+
+  /* --- 3: erisim --- */
+  document.querySelectorAll('input[name="access"]').forEach(function (r) {
+    r.addEventListener("change", function () {
+      state.access = this.value;
+      $("cardSin").classList.toggle("selected", this.value === "sin-clave");
+      $("cardCon").classList.toggle("selected", this.value === "con-clave");
+      summary();
+    });
+  });
+  $("btnStep3").addEventListener("click", function () {
+    go("step4");
+    setStatus(state.access === "con-clave" ? "warn" : "ok",
+      state.access === "con-clave"
+        ? "⚠️ con Cl@ve seçildi (demo): gerçekte dış giriş sayfasına gider, giriş kullanıcının kendisinindir."
+        : "✓ sin Cl@ve ile devam (önceliğimiz).");
+  });
+
+  /* --- 4: belge --- */
+  var DOC = {
+    "NIE": { label: "N.I.E. numarası", max: 9, hint: "Örn. X1234567L biçimi (9 hane)" },
+    "DNI": { label: "D.N.I. numarası", max: 9, hint: "8 rakam + harf (9 hane)" },
+    "PASAPORTE": { label: "Pasaport numarası", max: 14, hint: "En fazla 14 hane" }
+  };
+  function applyDocType() {
+    var t = document.querySelector('input[name="doctype"]:checked').value;
+    state.docType = t;
+    $("docLabel").textContent = DOC[t].label;
+    $("docNumber").maxLength = DOC[t].max;
+    $("docCheck").textContent = DOC[t].hint + " — aynı alan adı (txtIdCitado), kural tipe göre değişir.";
+    summary();
+  }
+  document.querySelectorAll('input[name="doctype"]').forEach(function (r) { r.addEventListener("change", applyDocType); });
+  $("fullName").addEventListener("input", function () {
+    var v = this.value, w = $("nameWarn");
+    if (v && !/^[A-Za-z ]+$/.test(v)) { w.hidden = false; w.textContent = "⚠️ Site deseni [a-zA-Z]* aksan/boşluk içermeyen metin ister; aksanlı isim uyarı verebilir. Sessizce düzeltmiyoruz — doğrulamayı siteye bırakıyoruz."; }
+    else w.hidden = true;
+    $("docCheck").textContent = v ? "comprobarDatos() çalıştı (simüle): isim alındı." : DOC[state.docType].hint;
+  });
+  $("btnStep4").addEventListener("click", function () {
+    var dn = $("docNumber").value.trim().toUpperCase(), nm = $("fullName").value.trim();
+    var need = state.docType === "PASAPORTE" ? 4 : 9;
+    if (dn.length < need) { showErr("err4", "✗ Belge numarası eksik/kısa: " + state.docType + " için " + (state.docType === "PASAPORTE" ? "en az 4" : "9") + " hane bekleniyor."); setStatus("err", "✗ Hata: Belge numarası eksik."); return; }
+    if (!nm) { showErr("err4", "✗ Ad Soyad boş olamaz."); setStatus("err", "✗ Hata: Ad Soyad girilmedi."); return; }
+    showErr("err4", "");
+    $("identitySummary").textContent = nm + " — " + state.docType + " " + mask(dn);
+    go("step5"); summary();
+    setStatus("ok", "✓ Kimlik doğrulandı (simüle): " + state.docType + " " + mask(dn));
+  });
+
+  /* --- 5: Solicitar Cita + sonuc --- */
+  function nearestSlots() {
+    var out = [], d = new Date(); d.setDate(d.getDate() + 1);
+    var times = ["09:00", "10:30", "12:00"];
+    while (out.length < 3) {
+      if (d.getDay() !== 0 && d.getDay() !== 6) { out.push({ date: new Date(d), text: d.toLocaleDateString("es-ES", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }) + " · " + times[out.length % 3] }); }
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+  function showResult() {
+    go("stepResult");
+    var body = $("resultBody"); body.textContent = "";
+    var scenario = document.querySelector('input[name="scenario"]:checked').value;
+    var h = el("h2", state.access === "con-clave" ? "Cl@ve yolu (demo)" : "Paso 1 de 5 — Sonuç (simüle)");
+
+    if (state.access === "con-clave") {
+      body.appendChild(h);
+      body.appendChild(el("p", "⚠️ Gerçek akışta burada Cl@ve / sertifika girişi yapılır. Demo: girişin tamamlandığını varsayıyoruz."));
+      var b = el("button", "Cl@ve girişini tamamladım (simüle) → slotlara geç", "primary"); b.type = "button";
+      b.addEventListener("click", function () { scenario = "slots"; renderSlots(body); });
+      body.appendChild(b);
+      setStatus("warn", "⚠️ con Cl@ve: dış giriş bekleniyor (demo simülasyonu).");
+      return;
+    }
+    if (scenario === "no-slots") {
+      body.appendChild(h);
+      var msg = el("div", null, "site-msg");
+      msg.appendChild(el("p", "En este momento no hay citas disponibles para la reserva sin cl@ve."));
+      var strong = el("strong", "SÍ TIENEN A SU DISPOSICIÓN MEDIANTE EL USO DE CL@VE, CITAS DISPONIBLES PARA SU RESERVA.", "red");
+      msg.appendChild(strong); body.appendChild(msg);
+      setStatus("err", "✗ BOŞ RANDEVU YOK (sin Cl@ve). Site, Cl@ve yolunda boş olduğunu söylüyor.");
+      logAttempt("sin-citas-sin-clave");
+      var row = el("div", null, "row");
+      var retry = el("button", "↻ Aynı bilgilerle baştan dene", "primary"); retry.type = "button";
+      retry.addEventListener("click", function () { resetToStep1(true); setStatus("info", "↻ Deneme #" + (state.attempt + 1) + " için bilgiler korundu, 1. adıma döndün. (Gerçekte sık retry yapma; site hızı sınırlar.)"); });
+      var sw = el("button", "Cl@ve ile dene (manuel giriş)", "secondary"); sw.type = "button";
+      sw.addEventListener("click", function () {
+        document.querySelector('input[value="con-clave"]').checked = true;
+        document.querySelector('input[value="con-clave"]').dispatchEvent(new Event("change", { bubbles: true }));
+        resetToStep1(true); setStatus("warn", "⚠️ Erişim con Cl@ve olarak değiştirildi; bilgiler korundu, baştan dene.");
+      });
+      row.appendChild(retry); row.appendChild(sw); body.appendChild(row);
+      return;
+    }
+    renderSlots(body);
+  }
+  function renderSlots(body) {
+    body.textContent = "";
+    body.appendChild(el("h2", "Paso 2 de 5 — En yakın slot (simüle)"));
+    var slots = nearestSlots(), list = el("div", null, "slot-list");
+    slots.forEach(function (s, i) {
+      var d = el("div", (i === 0 ? "⭐ En yakın: " : "") + s.text, "slot" + (i === 0 ? " nearest" : ""));
+      list.appendChild(d);
+    });
+    body.appendChild(list);
+    var pick = el("button", "En yakın slotu seç ve devam et", "primary"); pick.type = "button";
+    pick.addEventListener("click", function () {
+      state.slot = slots[0]; summary(); go("step6");
+      setStatus("ok", "✓ Slot seçildi (en yakın): " + state.slot.text);
+    });
+    body.appendChild(pick);
+    setStatus("ok", "✓ Slotlar bulundu (simüle). En yakın otomatik seçili.");
+    logAttempt("slot-bulundu: " + slots[0].text);
+  }
+  $("btnSolicitar").addEventListener("click", showResult);
+  $("btnAnular").addEventListener("click", function () {
+    if (window.confirm("Anular Cita yıkıcıdır. Demo modunda hiçbir şey silinmez. Yine de görüntülemek istiyor musun?")) {
+      setStatus("warn", "⚠️ Anular Cita seçildi (demo) — gerçekte iptal sayfasına giderdi. Hiçbir işlem yapılmadı.");
+    }
+  });
+  $("btnRestart5").addEventListener("click", function () { resetToStep1(true); });
+
+  /* --- 6: iletisim + kod --- */
+  function normPhone(v) {
+    var p = v.replace(/[^\d+]/g, "");
+    if (p.indexOf("+34") === 0) p = p.slice(3);
+    if (p.indexOf("34") === 0 && p.length === 11) p = p.slice(2);
+    return p;
+  }
+  $("phone").addEventListener("input", function () {
+    var p = normPhone(this.value);
+    $("phoneNorm").textContent = p ? ("Normalize: +34 " + p + (p.length === 9 ? " ✓" : " (9 hane bekleniyor)")) : "";
+  });
+  function pushInbox(containerId, htmlNode) {
+    var c = $(containerId); if (c.querySelector(".muted")) c.textContent = "";
+    c.prepend(htmlNode);
+  }
+  $("btnSendCode").addEventListener("click", function () {
+    var phone = normPhone($("phone").value), email = $("email").value.trim();
+    if ($("notifySms").checked && phone.length !== 9) { showErr("err6", "✗ SMS için geçerli 9 haneli İspanya numarası gir (örn. 612345678) veya SMS'i kapat."); return; }
+    if ($("notifyEmail").checked && email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { showErr("err6", "✗ E-posta biçimi hatalı."); return; }
+    showErr("err6", "");
+    state.code = String(Math.floor(100000 + Math.random() * 900000));
+    if ($("notifySms").checked) {
+      var sms = el("div", null, "sms");
+      sms.appendChild(el("div", "SMS → +34 " + phone + " (simüle telefon kutusu)"));
+      var cd = el("div", null, "code"); cd.textContent = state.code; sms.appendChild(cd);
+      sms.appendChild(el("div", "Kodunu yukarıdaki alana yaz. Bu, sms24'teki paylaşılan numara değildir; tamamen yerelde üretilir."));
+      pushInbox("smsInbox", sms);
+    }
+    if ($("notifyEmail").checked && email) {
+      var m = el("div", null, "sms");
+      m.appendChild(el("div", "E-posta → " + email + " (simüle)"));
+      m.appendChild(el("div", "Randevu özeti ve doğrulama kodu gönderildi (demo)."));
+      pushInbox("mailLog", m);
+    }
+    setStatus("info", "📩 Kod gönderildi (simüle). Simüle SMS kutusundan alıp Onayla'ya bas.");
+  });
+  function finish(withContact) {
+    $("step6").hidden = true; go("stepDone");
+    var b = $("doneBody"); b.textContent = "";
+    b.appendChild(el("p", "Bu bir demo sonucudur; resmi randevu oluşturulmadı."));
+    b.appendChild(el("p", "İl: " + $("province").selectedOptions[0].textContent + " · Trámite: " + (state.tramite ? state.tramite.label : "—")));
+    b.appendChild(el("p", "Slot (en yakın): " + (state.slot ? state.slot.text : "—")));
+    b.appendChild(el("p", "Belge: " + state.docType + " " + mask($("docNumber").value) + " · İletişim: " + (withContact ? "verildi (simüle gönderildi)" : "verilmedi")));
+    setStatus("ok", "✓ Test akışı tamamlandı (demo).");
+    logAttempt("test-tamamlandı");
+  }
+  $("btnVerify").addEventListener("click", function () {
+    if (!state.code) { showErr("err6", "✗ Önce 'Kodu gönder (simüle)'ye bas."); return; }
+    if ($("code").value.trim() !== state.code) { showErr("err6", "✗ Kod yanlış. Simüle SMS kutusundaki kodu kontrol et."); setStatus("err", "✗ Hata: Doğrulama kodu yanlış."); return; }
+    showErr("err6", ""); finish(true);
+  });
+  $("btnSkipContact").addEventListener("click", function () { finish(false); });
+  $("btnNewPerson").addEventListener("click", function () {
+    resetToStep1(false);
+    $("smsInbox").innerHTML = ""; $("smsInbox").appendChild(el("p", "Henüz SMS yok.", "muted"));
+    $("mailLog").innerHTML = ""; $("mailLog").appendChild(el("p", "Henüz e-posta yok.", "muted"));
+    setStatus("idle", "Hazır. Yeni kişi için 1. adımdan başla (önceki bilgiler temizlendi).");
+  });
+
+  applyDocType(); summary();
+})();
+
+</script>
+</body>
+</html>

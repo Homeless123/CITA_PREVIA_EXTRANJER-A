@@ -22,12 +22,22 @@ paylaşılan geçici numaralardan (sms24 vb.) otomatik doğrulama kodu çekmez.
 
 ## Çalıştırma
 
+**En kolay:** `cita-panel.html` dosyasını indirip çift tıkla — tek dosya, sunucu gerekmez.
+
+Sunucu ile:
 ```bash
 python3 -m http.server 8000 --bind 0.0.0.0
 # tarayıcıda http://localhost:8000
 ```
 
-veya herhangi bir statik sunucu. Bağımlılık yok (vanilla HTML/CSS/JS).
+npm script'leri:
+```bash
+npm run build   # index.html + css + js -> tek dosya cita-panel.html
+npm run test    # jsdom ile 41 akış kontrolü (node_modules gerekir: npm install)
+npm run serve   # statik sunucu
+```
+
+Uygulama kodu bağımlılıksız (vanilla HTML/CSS/JS); jsdom yalnızca testler için.
 
 ## Dosyalar
 
@@ -36,6 +46,9 @@ veya herhangi bir statik sunucu. Bağımlılık yok (vanilla HTML/CSS/JS).
 - `data.js` — il/ofis/trámite verileri (snippet'lerden; Barcelona ofis listesi demo verisidir,
   diğer illerde `Cualquier oficina` kullanılır)
 - `styles.css`
+- `cita-panel.html` — yukarıdakilerin tek dosyaya gömülmüş hali (paylaşım için)
+- `build.mjs` — tek dosya üretir
+- `tests/flow.test.mjs` — jsdom ile uçtan uca akış testi (41 kontrol)
 
 ## Sınırlar / notlar
 
