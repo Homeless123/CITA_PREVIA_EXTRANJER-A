@@ -12,8 +12,17 @@
     <h1>Cita Previa Extranjería — Test Paneli</h1>
     <p class="sub">Adım adım akış simülasyonu: il → ofis/trámite → erişim → belge → Solicitar Cita → sonuç</p>
   </div>
-  <span class="badge demo">DEMO / TEST MODU</span>
+  <div class="head-actions">
+    <button type="button" class="primary" id="btnAutoDemo">▶ Otomatik demo oynat</button>
+    <span class="badge demo">DEMO / TEST MODU</span>
+  </div>
 </header>
+<div class="verify-strip" aria-label="Doğrulama durumu">
+  <span class="v ok">✔ 1. adım resmi sitede doğrulandı</span>
+  <span class="v">52 il · value = <code>?p=</code> kodu (Barcelona <code>icpplustieb</code>)</span>
+  <span class="v warn">⚠ 2. adım canlı: oturum çerezi + TLS gerektirir</span>
+  <span class="v">41 otomatik test geçiyor</span>
+</div>
 <div class="notice" role="note">
   ⚠️ Bu panel <strong>gerçek randevu oluşturmaz</strong> ve resmi siteye veri göndermez.
   Anti-bot atlanmaz, sms24 gibi paylaşılan numaralardan otomatik kod çekilmez (kodlar herkese açık olur).
@@ -171,6 +180,13 @@
       <div id="smsInbox" class="inbox"><p class="muted">Henüz SMS yok. Kod gönderince burada görünecek (simülasyon).</p></div>
       <h3>✉️ Simüle e-posta</h3>
       <div id="mailLog" class="inbox"><p class="muted">Henüz e-posta yok.</p></div>
+    </div>
+
+    <div class="side-card">
+      <h3>Geçmiş (yalnızca güvenli alanlar)</h3>
+      <p class="hint">İl, ofis, trámite, erişim ve sonuç saklanır. Belge no / ad / telefon / e-posta <strong>asla</strong> kaydedilmez.</p>
+      <ul id="historyList" class="hint"></ul>
+      <button type="button" class="secondary" id="btnClearHistory">Geçmişi temizle</button>
     </div>
 
     <div class="side-card">

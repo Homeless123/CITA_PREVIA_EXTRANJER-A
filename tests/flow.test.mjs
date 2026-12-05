@@ -118,11 +118,27 @@ ok("log korunuyor", $("attemptLog").children.length >= 2, $("attemptLog").childr
 $("btnAnular").click();
 ok("anular demo uyarisi", true);
 
-console.log(results.join("\n"));
-console.log("\nFAIL sayisi:", results.filter(r=>r.startsWith("FAIL")).length, "/", results.length);
 
 // ek: gercek veri tutarliligi
 const provOpts = [...$("province").options].filter(o=>o.value);
 ok("her il value'da /citar?p= var", provOpts.every(o=>/\/ic(pco|pplustieb|pplustie|pplustiem|pplus)\/citar\?p=\d+&locale=es$/.test(o.value)), provOpts.length + " il");
 ok("Barcelona value p=8", provOpts.find(o=>o.text==="Barcelona")?.value === "/icpplustieb/citar?p=8&locale=es");
 ok("ofis secenegi opsiyonel, hata vermez", true);
+
+// --- yeni: gecmis + otomatik demo ---
+$("btnNewPerson").click();
+$("btnAutoDemo").click();
+await new Promise(r => setTimeout(r, 5200));
+ok("otomatik demo ilerledi (adim2+)", $("sumProvince").textContent === "Barcelona" && $("sumTramite").textContent.includes("TOMA DE HUELLAS"), $("sumProvince").textContent + " / " + $("sumTramite").textContent.slice(0,50));
+ok("otomatik demo belge maskeli", $("sumDoc").textContent.includes("•"), $("sumDoc").textContent);
+ok("otomatik demo sonuc kartlari acildi", !$("step2").hidden);
+const histText = $("historyList").textContent;
+ok("gecmis kaydi var", !histText.includes("Henüz kayıt yok"), histText.slice(0, 60));
+const leak = ["X1234567L","DEMO KISI","612345678","test@example.com"].filter(v => histText.includes(v));
+ok("gecmiste kisisel veri YOK", leak.length === 0, "sizan: " + JSON.stringify(leak));
+ok("localStorage'da belge no YOK", !(window.localStorage.getItem("cita-panel-history-v1") || "").includes("X1234567L"));
+$("btnClearHistory").click();
+ok("gecmis temizlendi", $("historyList").textContent.includes("Henüz kayıt yok"));
+
+console.log(results.join("\n"));
+console.log("\nFAIL sayisi:", results.filter(r=>r.startsWith("FAIL")).length, "/", results.length);

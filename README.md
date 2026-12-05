@@ -20,6 +20,14 @@ paylaşılan geçici numaralardan (sms24 vb.) otomatik doğrulama kodu çekmez.
 6. **İletişim + kod** (opsiyonel, ayrı) — kendi e-posta/telefonun; kod yerelde
    simüle edilir ve manuel girilir. Paylaşılan numara kullanılmaz.
 
+## Özellikler (güncel)
+
+- **▶ Otomatik demo oynat** — akışı kendisi oynatır (Barcelona → 4010 → sin Cl@ve → N.I.E. → sonuç)
+- **Doğrulama şeridi** — hangi adımın resmi sitede doğrulandığı, hangisinin canlı oturum gerektirdiği
+- **Geçmiş** — yalnızca güvenli alanlar (il, ofis, trámite, erişim, sonuç); belge no/ad/telefon/e-posta asla kaydedilmez (testle doğrulanır)
+- **Yan panel** — ayrı durumlar: hazır / hata / uyarı / negatif sonuç / tamam
+- **51 otomatik test** (`npm test`)
+
 ## Çalıştırma
 
 **En kolay:** `cita-panel.html` dosyasını indirip çift tıkla — tek dosya, sunucu gerekmez.
@@ -33,7 +41,8 @@ python3 -m http.server 8000 --bind 0.0.0.0
 npm script'leri:
 ```bash
 npm run build   # index.html + css + js -> tek dosya cita-panel.html
-npm run test    # jsdom ile 41 akış kontrolü (node_modules gerekir: npm install)
+npm run test    # jsdom ile 51 akış kontrolü (node_modules gerekir: npm install)
+npm run check   # sözdizimi + test + tek dosya derleme
 npm run serve   # statik sunucu
 ```
 
@@ -48,7 +57,7 @@ Uygulama kodu bağımlılıksız (vanilla HTML/CSS/JS); jsdom yalnızca testler 
 - `styles.css`
 - `cita-panel.html` — yukarıdakilerin tek dosyaya gömülmüş hali (paylaşım için)
 - `build.mjs` — tek dosya üretir
-- `tests/flow.test.mjs` — jsdom ile uçtan uca akış testi (41 kontrol)
+- `tests/flow.test.mjs` — jsdom ile uçtan uca akış testi (51 kontrol)
 
 ## Sınırlar / notlar
 

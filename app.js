@@ -53,6 +53,7 @@
     summary();
   }
   function resetToStep1(keepInfo) {
+    if (typeof stopAuto === "function") stopAuto();
     ["step2","step3","step4","step5","stepResult","step6","stepDone"].forEach(function (i) { $(i).hidden = true; });
     if (!keepInfo) {
       $("province").value = ""; $("docNumber").value = ""; $("fullName").value = "";
@@ -64,6 +65,75 @@
     summary();
   }
   function go(id) { $(id).hidden = false; $(id).scrollIntoView({ behavior: "smooth", block: "start" }); }
+
+
+  /* --- Gecmis: yalnizca guvenli alanlar, kisisel veri yok --- */
+  var HISTORY_KEY = "cita-panel-history-v1";
+  function loadHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (e) { return []; } }
+  function renderHistory() {
+    var list = $("historyList"); if (!list) return;
+    var rows = loadHistory(); list.textContent = "";
+    if (!rows.length) { list.appendChild(el("li", "Henüz kayıt yok.")); return; }
+    rows.slice(0, 8).forEach(function (r) {
+      list.appendChild(el("li", r.when + " · " + r.province + " · " + r.tramite + " · " + r.access + " · " + r.result));
+    });
+  }
+  function pushHistory(result) {
+    try {
+      var rows = loadHistory();
+      rows.unshift({
+        when: new Date().toLocaleString("tr-TR"),
+        province: $("province").selectedOptions[0] ? $("province").selectedOptions[0].textContent : "—",
+        office: $("office").selectedOptions[0] ? $("office").selectedOptions[0].textContent : "—",
+        tramite: state.tramite ? state.tramite.value + " " + state.tramite.label.slice(0, 28) : "—",
+        access: state.access, result: result
+      });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(rows.slice(0, 20)));
+    } catch (e) {}
+    renderHistory();
+  }
+
+  /* --- Otomatik demo: akisi kendisi oynatir (test/demo kolayligi) --- */
+  var autoTimer = null;
+  function autoStep(fn, delay) { autoTimer = setTimeout(fn, delay); }
+  function stopAuto() { if (autoTimer) clearTimeout(autoTimer); document.body.classList.remove("autodemo-on"); }
+  function runAutoDemo() {
+    stopAuto();
+    document.body.classList.add("autodemo-on");
+    resetToStep1(false);
+    setStatus("info", "▶ Otomatik demo başlıyor: Barcelona → TOMA DE HUELLAS → sin Cl@ve → N.I.E.");
+    autoStep(function () {
+      var p = $("province");
+      var opt = Array.prototype.find.call(p.options, function (o) { return o.textContent === "Barcelona"; });
+      p.value = opt.value; p.dispatchEvent(new Event("change", { bubbles: true }));
+      $("btnStep1").click();
+      setStatus("ok", "1/6 · Provincia = Barcelona");
+    }, 400);
+    autoStep(function () {
+      var chip = Array.prototype.find.call(document.querySelectorAll(".chip"), function (c) { return c.title.indexOf("TOMA DE HUELLAS") !== -1; });
+      if (chip) chip.click();
+      $("btnStep2").click();
+      setStatus("ok", "2/6 · Ofis: Cualquier oficina · Trámite 4010");
+    }, 1200);
+    autoStep(function () { $("btnStep3").click(); setStatus("ok", "3/6 · sin Cl@ve (öncelikli)"); }, 2000);
+    autoStep(function () {
+      document.querySelector('input[name="doctype"][value="NIE"]').checked = true;
+      document.querySelector('input[name="doctype"][value="NIE"]').dispatchEvent(new Event("change", { bubbles: true }));
+      $("docNumber").value = "X1234567L"; $("fullName").value = "DEMO KISI";
+      $("fullName").dispatchEvent(new Event("input", { bubbles: true }));
+      $("btnStep4").click();
+      setStatus("ok", "4/6 · Belge: NIE X••••••L (demo verisi)");
+    }, 2700);
+    autoStep(function () {
+      $("btnSolicitar").click();
+      setStatus("err", "5/6 · Sonuç: boş randevu yok (sin Cl@ve) — negatif durum gösterildi");
+    }, 3400);
+    autoStep(function () {
+      var b = Array.prototype.find.call(document.querySelectorAll("#resultBody button"), function (x) { return x.textContent.indexOf("En yakın slot") !== -1 || x.textContent.indexOf("baştan dene") !== -1; });
+      setStatus("info", "6/6 · Otomatik demo bitti. Şimdi sen deneyebilirsin: sağdan senaryoyu değiştir veya 'Aynı bilgilerle baştan dene'.");
+      stopAuto();
+    }, 4200);
+  }
 
   /* --- 1: il --- */
   /* provinces verisi [ad, yol] seklinde; select value=yol, text=ad olmali */
@@ -192,7 +262,7 @@
       var strong = el("strong", "SÍ TIENEN A SU DISPOSICIÓN MEDIANTE EL USO DE CL@VE, CITAS DISPONIBLES PARA SU RESERVA.", "red");
       msg.appendChild(strong); body.appendChild(msg);
       setStatus("err", "✗ BOŞ RANDEVU YOK (sin Cl@ve). Site, Cl@ve yolunda boş olduğunu söylüyor.");
-      logAttempt("sin-citas-sin-clave");
+      logAttempt("sin-citas-sin-clave"); pushHistory("sin citas (sin Cl@ve)");
       var row = el("div", null, "row");
       var retry = el("button", "↻ Aynı bilgilerle baştan dene", "primary"); retry.type = "button";
       retry.addEventListener("click", function () { resetToStep1(true); setStatus("info", "↻ Deneme #" + (state.attempt + 1) + " için bilgiler korundu, 1. adıma döndün. (Gerçekte sık retry yapma; site hızı sınırlar.)"); });
@@ -223,7 +293,7 @@
     });
     body.appendChild(pick);
     setStatus("ok", "✓ Slotlar bulundu (simüle). En yakın otomatik seçili.");
-    logAttempt("slot-bulundu: " + slots[0].text);
+    logAttempt("slot-bulundu: " + slots[0].text); pushHistory("slot bulundu");
   }
   $("btnSolicitar").addEventListener("click", showResult);
   $("btnAnular").addEventListener("click", function () {
@@ -277,7 +347,7 @@
     b.appendChild(el("p", "Slot (en yakın): " + (state.slot ? state.slot.text : "—")));
     b.appendChild(el("p", "Belge: " + state.docType + " " + mask($("docNumber").value) + " · İletişim: " + (withContact ? "verildi (simüle gönderildi)" : "verilmedi")));
     setStatus("ok", "✓ Test akışı tamamlandı (demo).");
-    logAttempt("test-tamamlandı");
+    logAttempt("test-tamamlandı"); pushHistory("test tamamlandı");
   }
   $("btnVerify").addEventListener("click", function () {
     if (!state.code) { showErr("err6", "✗ Önce 'Kodu gönder (simüle)'ye bas."); return; }
@@ -292,5 +362,11 @@
     setStatus("idle", "Hazır. Yeni kişi için 1. adımdan başla (önceki bilgiler temizlendi).");
   });
 
+  $("btnAutoDemo").addEventListener("click", runAutoDemo);
+  $("btnClearHistory").addEventListener("click", function () {
+    try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+    renderHistory(); setStatus("info", "Geçmiş temizlendi (kişisel veri zaten hiç kaydedilmedi).");
+  });
+  renderHistory();
   applyDocType(); summary();
 })();

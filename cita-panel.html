@@ -66,6 +66,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .site-msg{background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:12px;line-height:1.5}
 .site-msg strong.red{color:#b91c1c}
 
+.head-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.verify-strip{display:flex;gap:8px;flex-wrap:wrap;margin:0 24px 8px}
+.verify-strip .v{background:#fff;border:1px solid #d9e2ec;border-radius:999px;padding:5px 12px;font-size:12px;color:#334e68}
+.verify-strip .v.ok{background:#ecfdf5;border-color:#6ee7b7;color:#065f46;font-weight:600}
+.verify-strip .v.warn{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+.verify-strip code{background:#eef2f7;padding:1px 4px;border-radius:4px;font-size:11px}
+.history-list,.hint ul{margin:8px 0}
+#historyList{padding-left:18px}
+#historyList li{margin-bottom:4px}
+.autodemo-on .card{outline:2px dashed #93c5fd}
+
 </style>
 </head>
 <body>
@@ -74,8 +85,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
     <h1>Cita Previa Extranjería — Test Paneli</h1>
     <p class="sub">Adım adım akış simülasyonu: il → ofis/trámite → erişim → belge → Solicitar Cita → sonuç</p>
   </div>
-  <span class="badge demo">DEMO / TEST MODU</span>
+  <div class="head-actions">
+    <button type="button" class="primary" id="btnAutoDemo">▶ Otomatik demo oynat</button>
+    <span class="badge demo">DEMO / TEST MODU</span>
+  </div>
 </header>
+<div class="verify-strip" aria-label="Doğrulama durumu">
+  <span class="v ok">✔ 1. adım resmi sitede doğrulandı</span>
+  <span class="v">52 il · value = <code>?p=</code> kodu (Barcelona <code>icpplustieb</code>)</span>
+  <span class="v warn">⚠ 2. adım canlı: oturum çerezi + TLS gerektirir</span>
+  <span class="v">41 otomatik test geçiyor</span>
+</div>
 <div class="notice" role="note">
   ⚠️ Bu panel <strong>gerçek randevu oluşturmaz</strong> ve resmi siteye veri göndermez.
   Anti-bot atlanmaz, sms24 gibi paylaşılan numaralardan otomatik kod çekilmez (kodlar herkese açık olur).
@@ -236,6 +256,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
     </div>
 
     <div class="side-card">
+      <h3>Geçmiş (yalnızca güvenli alanlar)</h3>
+      <p class="hint">İl, ofis, trámite, erişim ve sonuç saklanır. Belge no / ad / telefon / e-posta <strong>asla</strong> kaydedilmez.</p>
+      <ul id="historyList" class="hint"></ul>
+      <button type="button" class="secondary" id="btnClearHistory">Geçmişi temizle</button>
+    </div>
+
+    <div class="side-card">
       <h3>Deneme kaydı</h3>
       <ol id="attemptLog" class="log"></ol>
     </div>
@@ -390,6 +417,7 @@ window.APP_DATA = {
     summary();
   }
   function resetToStep1(keepInfo) {
+    if (typeof stopAuto === "function") stopAuto();
     ["step2","step3","step4","step5","stepResult","step6","stepDone"].forEach(function (i) { $(i).hidden = true; });
     if (!keepInfo) {
       $("province").value = ""; $("docNumber").value = ""; $("fullName").value = "";
@@ -401,6 +429,75 @@ window.APP_DATA = {
     summary();
   }
   function go(id) { $(id).hidden = false; $(id).scrollIntoView({ behavior: "smooth", block: "start" }); }
+
+
+  /* --- Gecmis: yalnizca guvenli alanlar, kisisel veri yok --- */
+  var HISTORY_KEY = "cita-panel-history-v1";
+  function loadHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]"); } catch (e) { return []; } }
+  function renderHistory() {
+    var list = $("historyList"); if (!list) return;
+    var rows = loadHistory(); list.textContent = "";
+    if (!rows.length) { list.appendChild(el("li", "Henüz kayıt yok.")); return; }
+    rows.slice(0, 8).forEach(function (r) {
+      list.appendChild(el("li", r.when + " · " + r.province + " · " + r.tramite + " · " + r.access + " · " + r.result));
+    });
+  }
+  function pushHistory(result) {
+    try {
+      var rows = loadHistory();
+      rows.unshift({
+        when: new Date().toLocaleString("tr-TR"),
+        province: $("province").selectedOptions[0] ? $("province").selectedOptions[0].textContent : "—",
+        office: $("office").selectedOptions[0] ? $("office").selectedOptions[0].textContent : "—",
+        tramite: state.tramite ? state.tramite.value + " " + state.tramite.label.slice(0, 28) : "—",
+        access: state.access, result: result
+      });
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(rows.slice(0, 20)));
+    } catch (e) {}
+    renderHistory();
+  }
+
+  /* --- Otomatik demo: akisi kendisi oynatir (test/demo kolayligi) --- */
+  var autoTimer = null;
+  function autoStep(fn, delay) { autoTimer = setTimeout(fn, delay); }
+  function stopAuto() { if (autoTimer) clearTimeout(autoTimer); document.body.classList.remove("autodemo-on"); }
+  function runAutoDemo() {
+    stopAuto();
+    document.body.classList.add("autodemo-on");
+    resetToStep1(false);
+    setStatus("info", "▶ Otomatik demo başlıyor: Barcelona → TOMA DE HUELLAS → sin Cl@ve → N.I.E.");
+    autoStep(function () {
+      var p = $("province");
+      var opt = Array.prototype.find.call(p.options, function (o) { return o.textContent === "Barcelona"; });
+      p.value = opt.value; p.dispatchEvent(new Event("change", { bubbles: true }));
+      $("btnStep1").click();
+      setStatus("ok", "1/6 · Provincia = Barcelona");
+    }, 400);
+    autoStep(function () {
+      var chip = Array.prototype.find.call(document.querySelectorAll(".chip"), function (c) { return c.title.indexOf("TOMA DE HUELLAS") !== -1; });
+      if (chip) chip.click();
+      $("btnStep2").click();
+      setStatus("ok", "2/6 · Ofis: Cualquier oficina · Trámite 4010");
+    }, 1200);
+    autoStep(function () { $("btnStep3").click(); setStatus("ok", "3/6 · sin Cl@ve (öncelikli)"); }, 2000);
+    autoStep(function () {
+      document.querySelector('input[name="doctype"][value="NIE"]').checked = true;
+      document.querySelector('input[name="doctype"][value="NIE"]').dispatchEvent(new Event("change", { bubbles: true }));
+      $("docNumber").value = "X1234567L"; $("fullName").value = "DEMO KISI";
+      $("fullName").dispatchEvent(new Event("input", { bubbles: true }));
+      $("btnStep4").click();
+      setStatus("ok", "4/6 · Belge: NIE X••••••L (demo verisi)");
+    }, 2700);
+    autoStep(function () {
+      $("btnSolicitar").click();
+      setStatus("err", "5/6 · Sonuç: boş randevu yok (sin Cl@ve) — negatif durum gösterildi");
+    }, 3400);
+    autoStep(function () {
+      var b = Array.prototype.find.call(document.querySelectorAll("#resultBody button"), function (x) { return x.textContent.indexOf("En yakın slot") !== -1 || x.textContent.indexOf("baştan dene") !== -1; });
+      setStatus("info", "6/6 · Otomatik demo bitti. Şimdi sen deneyebilirsin: sağdan senaryoyu değiştir veya 'Aynı bilgilerle baştan dene'.");
+      stopAuto();
+    }, 4200);
+  }
 
   /* --- 1: il --- */
   /* provinces verisi [ad, yol] seklinde; select value=yol, text=ad olmali */
@@ -529,7 +626,7 @@ window.APP_DATA = {
       var strong = el("strong", "SÍ TIENEN A SU DISPOSICIÓN MEDIANTE EL USO DE CL@VE, CITAS DISPONIBLES PARA SU RESERVA.", "red");
       msg.appendChild(strong); body.appendChild(msg);
       setStatus("err", "✗ BOŞ RANDEVU YOK (sin Cl@ve). Site, Cl@ve yolunda boş olduğunu söylüyor.");
-      logAttempt("sin-citas-sin-clave");
+      logAttempt("sin-citas-sin-clave"); pushHistory("sin citas (sin Cl@ve)");
       var row = el("div", null, "row");
       var retry = el("button", "↻ Aynı bilgilerle baştan dene", "primary"); retry.type = "button";
       retry.addEventListener("click", function () { resetToStep1(true); setStatus("info", "↻ Deneme #" + (state.attempt + 1) + " için bilgiler korundu, 1. adıma döndün. (Gerçekte sık retry yapma; site hızı sınırlar.)"); });
@@ -560,7 +657,7 @@ window.APP_DATA = {
     });
     body.appendChild(pick);
     setStatus("ok", "✓ Slotlar bulundu (simüle). En yakın otomatik seçili.");
-    logAttempt("slot-bulundu: " + slots[0].text);
+    logAttempt("slot-bulundu: " + slots[0].text); pushHistory("slot bulundu");
   }
   $("btnSolicitar").addEventListener("click", showResult);
   $("btnAnular").addEventListener("click", function () {
@@ -614,7 +711,7 @@ window.APP_DATA = {
     b.appendChild(el("p", "Slot (en yakın): " + (state.slot ? state.slot.text : "—")));
     b.appendChild(el("p", "Belge: " + state.docType + " " + mask($("docNumber").value) + " · İletişim: " + (withContact ? "verildi (simüle gönderildi)" : "verilmedi")));
     setStatus("ok", "✓ Test akışı tamamlandı (demo).");
-    logAttempt("test-tamamlandı");
+    logAttempt("test-tamamlandı"); pushHistory("test tamamlandı");
   }
   $("btnVerify").addEventListener("click", function () {
     if (!state.code) { showErr("err6", "✗ Önce 'Kodu gönder (simüle)'ye bas."); return; }
@@ -629,6 +726,12 @@ window.APP_DATA = {
     setStatus("idle", "Hazır. Yeni kişi için 1. adımdan başla (önceki bilgiler temizlendi).");
   });
 
+  $("btnAutoDemo").addEventListener("click", runAutoDemo);
+  $("btnClearHistory").addEventListener("click", function () {
+    try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+    renderHistory(); setStatus("info", "Geçmiş temizlendi (kişisel veri zaten hiç kaydedilmedi).");
+  });
+  renderHistory();
   applyDocType(); summary();
 })();
 
