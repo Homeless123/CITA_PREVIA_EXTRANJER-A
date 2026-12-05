@@ -26,7 +26,13 @@ paylaşılan geçici numaralardan (sms24 vb.) otomatik doğrulama kodu çekmez.
 - **Doğrulama şeridi** — hangi adımın resmi sitede doğrulandığı, hangisinin canlı oturum gerektirdiği
 - **Geçmiş** — yalnızca güvenli alanlar (il, ofis, trámite, erişim, sonuç); belge no/ad/telefon/e-posta asla kaydedilmez (testle doğrulanır)
 - **Yan panel** — ayrı durumlar: hazır / hata / uyarı / negatif sonuç / tamam
-- **51 otomatik test** (`npm test`)
+- **Adım göstergesi** — 1…6, hangi adımda olduğun ve tamamlananlar
+- **6 ayrı sonuç durumu** — `sin-citas-sin-clave`, `slots`, `net-error`, `session-expired`, `unexpected-page`, `tramite-mismatch`; her biri kendi başlığı, açıklaması, yapılacaklar listesi ve durum koduyla
+- **Slot tercihi** — en erken tarih+saat / sabah saatleri / en yakın ofis (yol süresi ile)
+- **Durum dışa aktarma** — JSON indirir; kişisel veri içermez (testle doğrulanır)
+- **Resmi sitede aç** — 1. adımı yeni sekmede açar (oturum senin tarayıcında)
+- **Her şeyi sıfırla** — bilgi + geçmiş + deneme kaydı
+- **68 otomatik test** (`npm test`)
 
 ## Çalıştırma
 
@@ -41,7 +47,7 @@ python3 -m http.server 8000 --bind 0.0.0.0
 npm script'leri:
 ```bash
 npm run build   # index.html + css + js -> tek dosya cita-panel.html
-npm run test    # jsdom ile 51 akış kontrolü (node_modules gerekir: npm install)
+npm run test    # jsdom ile 68 akış kontrolü (node_modules gerekir: npm install)
 npm run check   # sözdizimi + test + tek dosya derleme
 npm run serve   # statik sunucu
 ```
@@ -57,7 +63,7 @@ Uygulama kodu bağımlılıksız (vanilla HTML/CSS/JS); jsdom yalnızca testler 
 - `styles.css`
 - `cita-panel.html` — yukarıdakilerin tek dosyaya gömülmüş hali (paylaşım için)
 - `build.mjs` — tek dosya üretir
-- `tests/flow.test.mjs` — jsdom ile uçtan uca akış testi (51 kontrol)
+- `tests/flow.test.mjs` — jsdom ile uçtan uca akış testi (68 kontrol)
 
 ## Sınırlar / notlar
 

@@ -69,3 +69,16 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #historyList{padding-left:18px}
 #historyList li{margin-bottom:4px}
 .autodemo-on .card{outline:2px dashed #93c5fd}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar button{font-size:13px;padding:7px 12px}
+.stepper{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 14px;flex-wrap:wrap}
+.stepper li{flex:1 1 90px;text-align:center;font-size:12px;font-weight:600;padding:8px 6px;border-radius:8px;background:#e8eef4;color:#627d98;border:1px solid #d9e2ec}
+.stepper li.current{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.stepper li.done{background:#d1fae5;color:#065f46;border-color:#6ee7b7}
+.state-box{border-radius:10px;padding:14px;margin:12px 0}
+.state-box h3{margin:0 0 8px}
+.state-box.err{background:#fef2f2;border:1px solid #fca5a5;color:#7f1d1d}
+.state-box.warn{background:#fffbeb;border:1px solid #fcd34d;color:#78350f}
+.mono{font-family:ui-monospace,monospace;font-size:12px;opacity:.8}
+.side-card h4{margin:14px 0 6px;font-size:13px}
+.slot-list .slot{font-size:14px}

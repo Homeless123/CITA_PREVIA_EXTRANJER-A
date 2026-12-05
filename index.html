@@ -31,6 +31,15 @@
 
 <main class="layout">
   <section class="form-col" id="formCol">
+    <ol class="stepper" id="stepper">
+      <li data-s="1">1 İl</li><li data-s="2">2 Ofis/Trámite</li><li data-s="3">3 Erişim</li>
+      <li data-s="4">4 Belge</li><li data-s="5">5 Solicitar</li><li data-s="6">6 Slot/İletişim</li>
+    </ol>
+    <div class="toolbar">
+      <button type="button" class="secondary" id="btnExport">⤓ Durumu dışa aktar (JSON)</button>
+      <button type="button" class="secondary" id="btnOfficial">↗ Resmi sitede aç (1. adım)</button>
+      <button type="button" class="secondary" id="btnResetAll">⟲ Her şeyi sıfırla</button>
+    </div>
 
     <!-- 1 -->
     <article class="card" id="step1">
@@ -170,9 +179,18 @@
 
     <div class="side-card">
       <h3>Test senaryosu</h3>
-      <label><input type="radio" name="scenario" value="no-slots" checked> Boş yok (sin Cl@ve mesajı)</label>
-      <label><input type="radio" name="scenario" value="slots"> En yakın slot var</label>
-      <p class="hint">Gerçek sitede bu sonuçlar sitenin kendisine aittir; burada akışı test etmek için simüle edilir.</p>
+      <label><input type="radio" name="scenario" value="no-slots" checked> ✗ Boş yok (sin Cl@ve mesajı)</label>
+      <label><input type="radio" name="scenario" value="slots"> ✓ Slot var (en yakın seçilir)</label>
+      <label><input type="radio" name="scenario" value="net-error"> ⚠ Ağ hatası (bağlantı yok)</label>
+      <label><input type="radio" name="scenario" value="session-expired"> ⚠ Oturum süresi doldu</label>
+      <label><input type="radio" name="scenario" value="unexpected-page"> ⚠ Beklenmeyen sayfa (captcha/bakım)</label>
+      <label><input type="radio" name="scenario" value="tramite-mismatch"> ⚠ Sayfadaki trámite uyuşmuyor</label>
+      <p class="hint">Her biri panelde <strong>ayrı</strong> durum gösterir — tek genel mesaj yok. Gerçek sitede sonuç sitenin kendisine aittir.</p>
+
+      <h4>Slot tercihi</h4>
+      <label><input type="radio" name="slotpref" value="earliest" checked> En erken tarih + saat</label>
+      <label><input type="radio" name="slotpref" value="morning"> Sabah (09:00–12:00) öncelikli</label>
+      <label><input type="radio" name="slotpref" value="nearest-place"> En yakın ofis öncelikli</label>
     </div>
 
     <div class="side-card">

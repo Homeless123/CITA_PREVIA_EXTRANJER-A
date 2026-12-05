@@ -61,6 +61,7 @@
       state.tramite = null; state.slot = null; state.code = null;
       tramiteSel(0).value = "-1"; tramiteSel(1).value = "-1";
     }
+    setStep(1);
     window.scrollTo({ top: 0, behavior: "smooth" });
     summary();
   }
@@ -151,6 +152,7 @@
   $("btnStep1").addEventListener("click", function () {
     if (!$("province").value) { showErr("err1", "✗ İl seçilmedi. Önce provincia seç, sonra Aceptar'a bas."); setStatus("err", "✗ Hata: İl (provincia) seçilmedi."); return; }
     showErr("err1", ""); go("step2");
+    setStep(2);
     setStatus("ok", "✓ 1. aşama tamam: " + $("province").selectedOptions[0].textContent);
   });
 
@@ -178,6 +180,7 @@
     state.tramite = currentTramite();
     if (!state.tramite) { showErr("err2", "✗ Trámite seçilmedi (-1). Ofis opsiyonel ama trámite zorunlu."); setStatus("err", "✗ Hata: Trámite seçilmedi (-1)."); return; }
     showErr("err2", ""); go("step3");
+    setStep(3);
     setStatus("ok", "✓ 2. aşama tamam: " + state.tramite.label);
   });
 
@@ -192,6 +195,7 @@
   });
   $("btnStep3").addEventListener("click", function () {
     go("step4");
+    setStep(4);
     setStatus(state.access === "con-clave" ? "warn" : "ok",
       state.access === "con-clave"
         ? "⚠️ con Cl@ve seçildi (demo): gerçekte dış giriş sayfasına gider, giriş kullanıcının kendisinindir."
@@ -226,32 +230,90 @@
     if (!nm) { showErr("err4", "✗ Ad Soyad boş olamaz."); setStatus("err", "✗ Hata: Ad Soyad girilmedi."); return; }
     showErr("err4", "");
     $("identitySummary").textContent = nm + " — " + state.docType + " " + mask(dn);
-    go("step5"); summary();
+    go("step5"); setStep(5); summary();
     setStatus("ok", "✓ Kimlik doğrulandı (simüle): " + state.docType + " " + mask(dn));
   });
 
   /* --- 5: Solicitar Cita + sonuc --- */
-  function nearestSlots() {
-    var out = [], d = new Date(); d.setDate(d.getDate() + 1);
-    var times = ["09:00", "10:30", "12:00"];
-    while (out.length < 3) {
-      if (d.getDay() !== 0 && d.getDay() !== 6) { out.push({ date: new Date(d), text: d.toLocaleDateString("es-ES", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }) + " · " + times[out.length % 3] }); }
+  var OFFICES_BCN = ["CNP MALLORCA GRANADOS", "Oficina unificada Generalitat/Estado", "CNP RAMBLA GUIPUSCOA 74", "CNP COMISARIA BADALONA", "CNP COMISARIA SABADELL"];
+  function makeSlots(pref) {
+    var d = new Date(); d.setDate(d.getDate() + 1);
+    var base = [["09:00", 0], ["10:30", 0], ["12:00", 0], ["16:30", 2], ["18:00", 3]];
+    var out = [];
+    while (out.length < 5) {
+      if (d.getDay() !== 0 && d.getDay() !== 6) {
+        var t = base[(out.length + d.getDate()) % base.length];
+        out.push({
+          iso: d.toISOString().slice(0, 10),
+          time: t[0],
+          office: OFFICES_BCN[t[1]],
+          travelMin: 10 + t[1] * 12,
+          text: d.toLocaleDateString("es-ES", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }) + " · " + t[0] + " · " + OFFICES_BCN[t[1]]
+        });
+      }
       d.setDate(d.getDate() + 1);
+    }
+    var cmpDate = function (a, b) { return a.iso === b.iso ? a.time.localeCompare(b.time) : a.iso.localeCompare(b.iso); };
+    if (pref === "morning") {
+      out.sort(function (a, b) {
+        var am = a.time < "12:00" ? 0 : 1, bm = b.time < "12:00" ? 0 : 1;
+        return am !== bm ? am - bm : cmpDate(a, b);
+      });
+    } else if (pref === "nearest-place") {
+      out.sort(function (a, b) { return a.travelMin - b.travelMin || cmpDate(a, b); });
+    } else {
+      out.sort(cmpDate);
     }
     return out;
   }
+  function scenarioValue() { return document.querySelector('input[name="scenario"]:checked').value; }
+  function slotPref() { return (document.querySelector('input[name="slotpref"]:checked') || {}).value || "earliest"; }
+  function errorActions(body, retryLabel) {
+    var row = el("div", null, "row");
+    var r = el("button", "↻ " + retryLabel, "primary"); r.type = "button";
+    r.addEventListener("click", function () { resetToStep1(true); setStatus("info", "↻ Deneme #" + (state.attempt + 1) + ": bilgiler korundu, 1. adımdasın."); });
+    var o = el("button", "↗ Resmi sitede kontrol et", "secondary"); o.type = "button";
+    o.addEventListener("click", function () { window.open("https://icp.administracionelectronica.gob.es/icpplus/index.html", "_blank", "noopener"); });
+    row.appendChild(r); row.appendChild(o); body.appendChild(row);
+  }
+  function renderError(body, kind) {
+    /* Her hata tipi AYRI metin + AYRI kod + AYRI oneri */
+    var cfg = {
+      "net-error": { title: "⚠ Bağlantı hatası (ağ)", cls: "err", key: "net-error",
+        why: "İstek gönderilemedi: internet yok, DNS/TLS hatası veya site yanıt vermiyor.",
+        todo: "Bağlantını kontrol et, birkaç dakika sonra tekrar dene. (Bu bir sonuç değil; siteye hiç ulaşılamadı.)" },
+      "session-expired": { title: "⚠ Oturum süresi doldu", cls: "warn", key: "session-expired",
+        why: "Sitedeki oturum çerezi düşmüş (F5, uzun bekleme veya başka sekme). Genelde 'sesión expirada' / baştan başlatır.",
+        todo: "1. adımdan yeniden başla. Bilgiler korunur; belge numarasını tekrar girmen gerekir." },
+      "unexpected-page": { title: "⚠ Beklenmeyen sayfa", cls: "warn", key: "unexpected-page",
+        why: "Beklenen sayfa yerine başka bir içerik geldi (captcha, bakım sayfası, hata ekranı). Sayfa başlığı bu yüzden güvenilmez.",
+        todo: "Resmi siteyi kendin aç ve ekranı kontrol et; ardından burada tekrar dene. Otomatik geçiş yapılmadı." },
+      "tramite-mismatch": { title: "⚠ Trámite uyuşmuyor", cls: "warn", key: "tramite-mismatch",
+        why: "Sonuç sayfasındaki trámite etiketi, 2. adımda seçtiğin trámite ile aynı değil. Yanlış sayfaya gönderilmiş olabilirsin.",
+        todo: "2. adıma dönüp trámiteyi doğrula. Yanlış trámite ile devam etmek randevuyu geçersiz kılar." }
+    }[kind];
+    var box = el("div", null, "state-box " + cfg.cls);
+    box.appendChild(el("h3", cfg.title));
+    box.appendChild(el("p", cfg.why));
+    box.appendChild(el("p", "Yapılacak: " + cfg.todo));
+    box.appendChild(el("p", "Durum kodu: " + cfg.key, "mono"));
+    body.appendChild(box);
+    setStatus(cfg.cls, cfg.title + " · kod: " + cfg.key);
+    logAttempt(cfg.key); pushHistory(cfg.key);
+    errorActions(body, kind === "tramite-mismatch" ? "2. adımdan devam" : "Baştan dene");
+  }
   function showResult() {
-    go("stepResult");
+    go("stepResult"); setStep(5);
     var body = $("resultBody"); body.textContent = "";
-    var scenario = document.querySelector('input[name="scenario"]:checked').value;
+    var scenario = scenarioValue();
     var h = el("h2", state.access === "con-clave" ? "Cl@ve yolu (demo)" : "Paso 1 de 5 — Sonuç (simüle)");
 
     if (state.access === "con-clave") {
       body.appendChild(h);
-      body.appendChild(el("p", "⚠️ Gerçek akışta burada Cl@ve / sertifika girişi yapılır. Demo: girişin tamamlandığını varsayıyoruz."));
+      body.appendChild(el("p", "⚠️ Gerçek akışta burada Cl@ve / sertifika girişi yapılır. Giriş kullanıcıya aittir; panel kimlik bilgisi istemez ve saklamaz. Demo: girişin tamamlandığını varsayıyoruz."));
       var b = el("button", "Cl@ve girişini tamamladım (simüle) → slotlara geç", "primary"); b.type = "button";
-      b.addEventListener("click", function () { scenario = "slots"; renderSlots(body); });
-      body.appendChild(b);
+      b.addEventListener("click", function () { renderSlots(body); });
+      body.appendChild(b); body.appendChild(el("p", "Alternatif: sin Cl@ve ile devam etmek için 3. adımda seçimi değiştir.", "hint"));
       setStatus("warn", "⚠️ con Cl@ve: dış giriş bekleniyor (demo simülasyonu).");
       return;
     }
@@ -259,40 +321,49 @@
       body.appendChild(h);
       var msg = el("div", null, "site-msg");
       msg.appendChild(el("p", "En este momento no hay citas disponibles para la reserva sin cl@ve."));
-      var strong = el("strong", "SÍ TIENEN A SU DISPOSICIÓN MEDIANTE EL USO DE CL@VE, CITAS DISPONIBLES PARA SU RESERVA.", "red");
-      msg.appendChild(strong); body.appendChild(msg);
-      setStatus("err", "✗ BOŞ RANDEVU YOK (sin Cl@ve). Site, Cl@ve yolunda boş olduğunu söylüyor.");
+      msg.appendChild(el("strong", "SÍ TIENEN A SU DISPOSICIÓN MEDIANTE EL USO DE CL@VE, CITAS DISPONIBLES PARA SU RESERVA.", "red"));
+      body.appendChild(msg);
+      var box = el("div", null, "state-box err");
+      box.appendChild(el("h3", "✗ BOŞ RANDEVU YOK — sin Cl@ve"));
+      box.appendChild(el("p", "Bu bir hata değil, iş sonucu: site sin Cl@ve yolunda boş vermiyor, Cl@ve yolunda boş olduğunu söylüyor."));
+      box.appendChild(el("p", "Durum kodu: sin-citas-sin-clave", "mono"));
+      body.appendChild(box);
+      setStatus("err", "✗ BOŞ RANDEVU YOK (sin Cl@ve). Cl@ve yolunda boş var.");
       logAttempt("sin-citas-sin-clave"); pushHistory("sin citas (sin Cl@ve)");
       var row = el("div", null, "row");
       var retry = el("button", "↻ Aynı bilgilerle baştan dene", "primary"); retry.type = "button";
-      retry.addEventListener("click", function () { resetToStep1(true); setStatus("info", "↻ Deneme #" + (state.attempt + 1) + " için bilgiler korundu, 1. adıma döndün. (Gerçekte sık retry yapma; site hızı sınırlar.)"); });
+      retry.addEventListener("click", function () { resetToStep1(true); setStatus("info", "↻ Deneme #" + (state.attempt + 1) + " için bilgiler korundu. (Gerçekte sık retry yapma; site hızı sınırlar.)"); });
       var sw = el("button", "Cl@ve ile dene (manuel giriş)", "secondary"); sw.type = "button";
       sw.addEventListener("click", function () {
-        document.querySelector('input[value="con-clave"]').checked = true;
-        document.querySelector('input[value="con-clave"]').dispatchEvent(new Event("change", { bubbles: true }));
+        var r = document.querySelector('input[value="con-clave"]');
+        r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true }));
         resetToStep1(true); setStatus("warn", "⚠️ Erişim con Cl@ve olarak değiştirildi; bilgiler korundu, baştan dene.");
       });
       row.appendChild(retry); row.appendChild(sw); body.appendChild(row);
       return;
     }
+    if (scenario !== "slots") { renderError(body, scenario); return; }
     renderSlots(body);
   }
   function renderSlots(body) {
     body.textContent = "";
-    body.appendChild(el("h2", "Paso 2 de 5 — En yakın slot (simüle)"));
-    var slots = nearestSlots(), list = el("div", null, "slot-list");
+    var pref = slotPref();
+    var prefLabel = { earliest: "en erken tarih + saat", morning: "sabah saatleri öncelikli", "nearest-place": "en yakın ofis öncelikli" }[pref];
+    body.appendChild(el("h2", "Paso 2 de 5 — Slotlar (simüle)"));
+    body.appendChild(el("p", "Tercih: " + prefLabel + " · en üstteki önerilen seçenek.", "hint"));
+    var slots = makeSlots(pref), list = el("div", null, "slot-list");
     slots.forEach(function (s, i) {
-      var d = el("div", (i === 0 ? "⭐ En yakın: " : "") + s.text, "slot" + (i === 0 ? " nearest" : ""));
+      var d = el("div", (i === 0 ? "⭐ Önerilen: " : "") + s.text + (i === 0 ? "" : "  (~" + s.travelMin + " dk yol)"), "slot" + (i === 0 ? " nearest" : ""));
       list.appendChild(d);
     });
     body.appendChild(list);
-    var pick = el("button", "En yakın slotu seç ve devam et", "primary"); pick.type = "button";
+    var pick = el("button", "Önerilen slotu seç ve devam et", "primary"); pick.type = "button";
     pick.addEventListener("click", function () {
-      state.slot = slots[0]; summary(); go("step6");
-      setStatus("ok", "✓ Slot seçildi (en yakın): " + state.slot.text);
+      state.slot = slots[0]; summary(); go("step6"); setStep(6);
+      setStatus("ok", "✓ Slot seçildi: " + state.slot.text);
     });
     body.appendChild(pick);
-    setStatus("ok", "✓ Slotlar bulundu (simüle). En yakın otomatik seçili.");
+    setStatus("ok", "✓ Slotlar bulundu (simüle). Önerilen: " + slots[0].text);
     logAttempt("slot-bulundu: " + slots[0].text); pushHistory("slot bulundu");
   }
   $("btnSolicitar").addEventListener("click", showResult);
@@ -362,6 +433,43 @@
     setStatus("idle", "Hazır. Yeni kişi için 1. adımdan başla (önceki bilgiler temizlendi).");
   });
 
+  /* --- stepper --- */
+  function setStep(n) {
+    document.querySelectorAll("#stepper li").forEach(function (li) {
+      var v = Number(li.getAttribute("data-s"));
+      li.className = v < n ? "done" : (v === n ? "current" : "");
+    });
+  }
+  /* --- disa aktar: kisisel veri YOK --- */
+  $("btnExport").addEventListener("click", function () {
+    var data = {
+      exportedAt: new Date().toISOString(),
+      province: $("province").selectedOptions[0] ? $("province").selectedOptions[0].textContent : null,
+      office: $("office").selectedOptions[0] ? $("office").selectedOptions[0].textContent : null,
+      tramite: state.tramite ? { group: state.tramite.group, value: state.tramite.value, label: state.tramite.label } : null,
+      access: state.access, docType: state.docType, slot: state.slot ? state.slot.text : null,
+      attempts: state.attempt, lastResult: state.last,
+      note: "Belge numarasi, ad soyad, telefon ve e-posta bu dosyada YOKTUR (bilincli olarak disarida)."
+    };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "cita-panel-durum.json";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setStatus("info", "⤓ Durum dışa aktarıldı (kişisel veri içermez).");
+  });
+  $("btnOfficial").addEventListener("click", function () {
+    window.open("https://icp.administracionelectronica.gob.es/icpplus/index.html", "_blank", "noopener");
+    setStatus("info", "↗ Resmi site yeni sekmede açıldı. 2. adımdan itibaren oturum senin tarayıcında ilerler.");
+  });
+  $("btnResetAll").addEventListener("click", function () {
+    if (window.confirm("Tüm bilgiler, geçmiş ve deneme kaydı silinsin mi?")) {
+      try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+      resetToStep1(false); renderHistory();
+      $("attemptLog").textContent = ""; state.attempt = 0; state.last = null; summary();
+      setStatus("idle", "Her şey sıfırlandı. 1. adımdan başla.");
+    }
+  });
   $("btnAutoDemo").addEventListener("click", runAutoDemo);
   $("btnClearHistory").addEventListener("click", function () {
     try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}

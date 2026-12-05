@@ -88,9 +88,9 @@ ok("retry sonrasi step6 gizli", $("step6").hidden);
 $("btnStep1").click(); $("btnStep2").click(); $("btnStep3").click(); $("btnStep4").click();
 window.document.querySelector('input[name="scenario"][value="slots"]').checked = true;
 $("btnSolicitar").click();
-ok("slot listesi cikti", window.document.querySelectorAll(".slot").length === 3);
+ok("slot listesi cikti", window.document.querySelectorAll(".slot").length === 5, window.document.querySelectorAll(".slot").length + "");
 ok("en yakin isaretli", window.document.querySelector(".slot.nearest") !== null);
-[...window.document.querySelectorAll("#resultBody button")].find(b=>b.textContent.includes("En yakın slotu seç")).click();
+[...window.document.querySelectorAll("#resultBody button")].find(b=>b.textContent.includes("Önerilen slotu seç")).click();
 ok("step6 acildi", !$("step6").hidden);
 ok("slot ozeti", $("sumSlot").textContent.includes("·"), $("sumSlot").textContent);
 
@@ -139,6 +139,52 @@ ok("gecmiste kisisel veri YOK", leak.length === 0, "sizan: " + JSON.stringify(le
 ok("localStorage'da belge no YOK", !(window.localStorage.getItem("cita-panel-history-v1") || "").includes("X1234567L"));
 $("btnClearHistory").click();
 ok("gecmis temizlendi", $("historyList").textContent.includes("Henüz kayıt yok"));
+
+
+// --- yeni: 6 senaryo, stepper, slot tercihi ---
+const D_ = window.document;
+function freshRun() {
+  $("btnResetAll").click();
+  $("province").value = "/icpplustieb/citar?p=8&locale=es"; fire($("province"), "change");
+  $("btnStep1").click();
+  [...window.document.querySelectorAll(".chip")].find(c => c.title.includes("TOMA DE HUELLAS")).click();
+  $("btnStep2").click(); $("btnStep3").click();
+  D_.querySelector('input[name="doctype"][value="NIE"]').checked = true;
+  fire(D_.querySelector('input[name="doctype"][value="NIE"]'), "change");
+  $("docNumber").value = "X1234567L"; $("fullName").value = "DEMO KISI"; fire($("fullName"), "input");
+  $("btnStep4").click();
+}
+const scen = v => { D_.querySelector(`input[name="scenario"][value="${v}"]`).checked = true; };
+
+freshRun();
+ok("stepper 5. adimda", D_.querySelector('#stepper li.current').getAttribute("data-s") === "5");
+
+for (const [val, kod, kind] of [["net-error","net-error","err"],["session-expired","session-expired","warn"],["unexpected-page","unexpected-page","warn"],["tramite-mismatch","tramite-mismatch","warn"]]) {
+  freshRun(); scen(val); $("btnSolicitar").click();
+  const txt = $("resultBody").textContent;
+  ok(`${val}: ayri durum kodu`, txt.includes("Durum kodu: " + kod), txt.slice(0, 60));
+  ok(`${val}: panel durumu ${kind}`, $("statusBox").className.includes(kind), $("statusBox").className);
+  ok(`${val}: cozum onerisi var`, txt.includes("Yapılacak:"));
+}
+
+// slot tercihi
+freshRun(); scen("slots");
+D_.querySelector('input[name="slotpref"][value="morning"]').checked = true;
+$("btnSolicitar").click();
+const firstSlot = $("resultBody").querySelector(".slot").textContent;
+ok("sabah tercihi ilk slotu sabaha alir", /09:00|10:30/.test(firstSlot), firstSlot.slice(0, 60));
+D_.querySelector('input[name="slotpref"][value="nearest-place"]').checked = true;
+$("btnSolicitar").click();
+ok("en yakin ofis tercihi calisir", $("resultBody").querySelector(".slot") !== null, $("resultBody").querySelector(".slot").textContent.slice(0, 70));
+
+// export kisisel veri icermez
+let exported = null;
+window.URL.createObjectURL = (blob) => { exported = blob; return "blob:x"; };
+window.HTMLAnchorElement.prototype.click = function () {};
+$("btnExport").click();
+let text = await exported.text();
+ok("export kisisel veri icermez", !/X1234567L|DEMO KISI|@|\.com/.test(text), text.slice(0, 40).replace(/\n/g," "));
+ok("export guvenli alanlari icerir", text.includes("province") && text.includes("tramite") && text.includes("note"));
 
 console.log(results.join("\n"));
 console.log("\nFAIL sayisi:", results.filter(r=>r.startsWith("FAIL")).length, "/", results.length);
