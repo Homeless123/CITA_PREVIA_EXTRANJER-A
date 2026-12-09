@@ -85,5 +85,5 @@ window.APP_DATA = {
   ],
   /* Sık kullanılanlar: tahmin degil, kullanici istegiyle oncelenen config.
      Istenirse buradan degistirilir. */
-  priorityTramiteValues: ["4010","4031","4038","4036","4096"]
+  priorityTramiteValues: ["4010","4031","4037"]
 };

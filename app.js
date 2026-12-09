@@ -11,6 +11,12 @@
     if (placeholder) sel.appendChild(new Option(placeholder, ""));
     rows.forEach(function (r) { sel.appendChild(new Option(r[1], r[0])); });
   }
+  function fillProvinceSelect(sel, rows, placeholder) {
+    sel.textContent = "";
+    if (placeholder) sel.appendChild(new Option(placeholder, ""));
+    // Province rows are [display name, official route], unlike other [value, label] rows.
+    rows.forEach(function (r) { sel.appendChild(new Option(r[0], r[1])); });
+  }
   function mask(v) { v = String(v || "").trim(); if (v.length <= 2) return "•".repeat(v.length); return v[0] + "•".repeat(Math.max(3, v.length - 2)) + v[v.length - 1]; }
   function setStatus(kind, text) { var b = $("statusBox"); b.className = "status " + kind; b.textContent = text; }
   function showErr(id, text) { var e = $(id); if (!text) { e.hidden = true; return; } e.textContent = text; e.hidden = false; }
@@ -66,10 +72,11 @@
   function go(id) { $(id).hidden = false; $(id).scrollIntoView({ behavior: "smooth", block: "start" }); }
 
   /* --- 1: il --- */
-  fillSelect($("province"), D.provinces, "Selecciona Provincia ...");
+  fillProvinceSelect($("province"), D.provinces, "Selecciona Provincia ...");
   $("province").addEventListener("change", function () {
     var v = this.value;
-    $("provinceHint").textContent = v ? ("Gidilecek yol (demo): " + v) : "";
+    $("provinceHint").textContent = v ? ("Resmi site yolu: " + v) : "";
+    $("btnOpenOfficial").disabled = !v;
     var isBCN = v.indexOf("p=8&") !== -1;
     fillSelect($("office"), isBCN ? D.officesBarcelona : [["99", "Cualquier oficina"]]);
     $("officeHint").textContent = isBCN
@@ -77,10 +84,23 @@
       : (v ? "Bu il için demo ofis listesi yok; 'Cualquier oficina' ile devam edilir." : "");
     summary();
   });
+  $("btnOpenOfficial").addEventListener("click", function () {
+    var path = $("province").value;
+    if (!path) return;
+    // Barcelona's direct official route was supplied by the user; other provinces
+    // use their configured route from data.js.
+    var url = new URL(path, "https://icp.administracionelectronica.gob.es");
+    if (url.origin !== "https://icp.administracionelectronica.gob.es") {
+      setStatus("err", "Resmi site adresi güvenli değil; açma işlemi durduruldu.");
+      return;
+    }
+    window.open(url.href, "_blank", "noopener,noreferrer");
+    setStatus("info", "Resmi randevu sayfası yeni sekmede açıldı. İşlemi resmi sitede kendin tamamla; bu panel veri göndermez.");
+  });
   $("btnStep1").addEventListener("click", function () {
-    if (!$("province").value) { showErr("err1", "✗ İl seçilmedi. Önce provincia seç, sonra Aceptar'a bas."); setStatus("err", "✗ Hata: İl (provincia) seçilmedi."); return; }
+    if (!$("province").value) { showErr("err1", "✗ İl seçilmedi. Önce provincia seç, sonra devam et."); setStatus("err", "✗ Hata: İl (provincia) seçilmedi."); return; }
     showErr("err1", ""); go("step2");
-    setStatus("ok", "✓ 1. aşama tamam: " + $("province").selectedOptions[0].textContent);
+    setStatus("ok", "✓ Demo akışı: " + $("province").selectedOptions[0].textContent + ". Gerçek işlemler için ‘Resmi randevu sitesini aç’ düğmesini kullan.");
   });
 
   /* --- 2: ofis + tramite --- */

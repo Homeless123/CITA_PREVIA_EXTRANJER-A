@@ -6,8 +6,9 @@ paylaşılan geçici numaralardan (sms24 vb.) otomatik doğrulama kodu çekmez.
 
 ## Akış (paneldeki adımlar)
 
-1. **Provincia** (zorunlu) — il listesi; bazı iller farklı yol öneki kullanır
-   (örn. Barcelona `/icpplustieb/citar?p=8`, Madrid `/icpplustiem/…`).
+Bu proje varsayılan olarak **demo/test panelidir**; sonraki adımları simüle eder. Gerçek işlemi başlatmak için il seçip **“Resmi randevu sitesini aç”** düğmesine basın. Seçilen il için `data.js` içinde tanımlı resmi portal yolu yeni sekmede açılır (Barcelona: `https://icp.administracionelectronica.gob.es/icpplustieb/citar?p=8&locale=es`). Portalda trámite'yi, formu ve kimlik bilgilerini kullanıcı kendisi seçip tamamlar; panel resmi siteye veri göndermez. Resmi sayfada alan adını kontrol edin.
+
+1. **Provincia** (zorunlu) — il listesi ve il için resmi portal yolu.
 2. **Oficina + Trámite** — ofis opsiyonel (varsayılan `99 = Cualquier oficina`);
    iki trámite grubu birbirini dışlar (`-1` = seçim yok). Sık kullanılanlar üstte.
 3. **Erişim** — `sin Cl@ve` öncelikli, `con Cl@ve` ikincil (manuel dış giriş).
