@@ -3,6 +3,13 @@
   "use strict";
   var D = window.APP_DATA;
   var $ = function (id) { return document.getElementById(id); };
+  if (!D || !D.provinces) {
+    var boom = document.createElement("div");
+    boom.className = "err";
+    boom.textContent = "✗ data.js yüklenemedi (window.APP_DATA yok). index.html'de data.js, app.js'den ÖNCE yükleniyor mu kontrol et.";
+    document.body.insertBefore(boom, document.body.firstChild);
+    return;
+  }
   var state = { attempt: 0, last: null, access: "sin-clave", docType: "DNI", tramite: null, slot: null, code: null };
 
   function el(tag, text, cls) { var n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
@@ -59,6 +66,13 @@
       $("email").value = ""; $("phone").value = ""; $("code").value = "";
       state.tramite = null; state.slot = null; state.code = null;
       tramiteSel(0).value = "-1"; tramiteSel(1).value = "-1";
+      /* "Yeni kişi" gerçekten temizlesin: erişim, belge tipi ve test senaryosu da sıfırlanır. */
+      state.access = "sin-clave";
+      document.querySelector('input[name="access"][value="sin-clave"]').checked = true;
+      $("cardSin").classList.add("selected"); $("cardCon").classList.remove("selected");
+      document.querySelector('input[name="doctype"][value="DNI"]').checked = true;
+      applyDocType();
+      document.querySelector('input[name="scenario"][value="no-slots"]').checked = true;
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
     summary();
@@ -66,13 +80,19 @@
   function go(id) { $(id).hidden = false; $(id).scrollIntoView({ behavior: "smooth", block: "start" }); }
 
   /* --- 1: il --- */
-  fillSelect($("province"), D.provinces, "Selecciona Provincia ...");
+  /* fillSelect [value, label] bekler; iller [ad, yol] şeklinde — eşleştirmeyi burada yap.
+     value artık gerçek yol (ör. /icpplustieb/citar?p=8&locale=es) → ipucu ve ofis mantığı doğru çalışır. */
+  fillSelect($("province"), D.provinces.map(function (p) { return [p[1], p[0]]; }), "Selecciona Provincia ...");
   $("province").addEventListener("change", function () {
     var v = this.value;
     $("provinceHint").textContent = v ? ("Gidilecek yol (demo): " + v) : "";
-    var isBCN = v.indexOf("p=8&") !== -1;
-    fillSelect($("office"), isBCN ? D.officesBarcelona : [["99", "Cualquier oficina"]]);
-    $("officeHint").textContent = isBCN
+    var row = null;
+    for (var i = 0; i < D.provinces.length; i++) { if (D.provinces[i][1] === v) { row = D.provinces[i]; break; } }
+    /* Ofis listesi seçimi artık data.js'deki açık işaret ile (row[2]) — URL'deki "p=8&" koklamak yok. */
+    var officeKey = row && row[2];
+    var offices = (officeKey && D[officeKey]) ? D[officeKey] : [["99", "Cualquier oficina"]];
+    fillSelect($("office"), offices);
+    $("officeHint").textContent = officeKey
       ? "Barcelona ofis listesi (demo veri). Ofis seçmesen de olur."
       : (v ? "Bu il için demo ofis listesi yok; 'Cualquier oficina' ile devam edilir." : "");
     summary();
@@ -138,6 +158,8 @@
     state.docType = t;
     $("docLabel").textContent = DOC[t].label;
     $("docNumber").maxLength = DOC[t].max;
+    /* Tip değişince eski uzun değer kırparak kalmasın (ör. PASAPORTE 14 → DNI 9). */
+    if ($("docNumber").value.length > DOC[t].max) $("docNumber").value = $("docNumber").value.slice(0, DOC[t].max);
     $("docCheck").textContent = DOC[t].hint + " — aynı alan adı (txtIdCitado), kural tipe göre değişir.";
     summary();
   }
@@ -169,6 +191,25 @@
     }
     return out;
   }
+  function renderNoSlots(body, h) {
+    body.appendChild(h);
+    var msg = el("div", null, "site-msg");
+    msg.appendChild(el("p", "En este momento no hay citas disponibles para la reserva sin cl@ve."));
+    var strong = el("strong", "SÍ TIENEN A SU DISPOSICIÓN MEDIANTE EL USO DE CL@VE, CITAS DISPONIBLES PARA SU RESERVA.", "red");
+    msg.appendChild(strong); body.appendChild(msg);
+    setStatus("err", "✗ BOŞ RANDEVU YOK (sin Cl@ve). Site, Cl@ve yolunda boş olduğunu söylüyor.");
+    logAttempt("sin-citas-sin-clave");
+    var row = el("div", null, "row");
+    var retry = el("button", "↻ Aynı bilgilerle baştan dene", "primary"); retry.type = "button";
+    retry.addEventListener("click", function () { resetToStep1(true); setStatus("info", "↻ Deneme #" + (state.attempt + 1) + " için bilgiler korundu, 1. adıma döndün. (Gerçekte sık retry yapma; site hızı sınırlar.)"); });
+    var sw = el("button", "Cl@ve ile dene (manuel giriş)", "secondary"); sw.type = "button";
+    sw.addEventListener("click", function () {
+      document.querySelector('input[value="con-clave"]').checked = true;
+      document.querySelector('input[value="con-clave"]').dispatchEvent(new Event("change", { bubbles: true }));
+      resetToStep1(true); setStatus("warn", "⚠️ Erişim con Cl@ve olarak değiştirildi; bilgiler korundu, baştan dene.");
+    });
+    row.appendChild(retry); row.appendChild(sw); body.appendChild(row);
+  }
   function showResult() {
     go("stepResult");
     var body = $("resultBody"); body.textContent = "";
@@ -178,32 +219,18 @@
     if (state.access === "con-clave") {
       body.appendChild(h);
       body.appendChild(el("p", "⚠️ Gerçek akışta burada Cl@ve / sertifika girişi yapılır. Demo: girişin tamamlandığını varsayıyoruz."));
-      var b = el("button", "Cl@ve girişini tamamladım (simüle) → slotlara geç", "primary"); b.type = "button";
-      b.addEventListener("click", function () { scenario = "slots"; renderSlots(body); });
+      body.appendChild(el("p", "Sonuç, yan paneldeki test senaryosu seçimine göre gösterilecek."));
+      var b = el("button", "Cl@ve girişini tamamladım (simüle) → sonucu göster", "primary"); b.type = "button";
+      b.addEventListener("click", function () {
+        /* Senaryo radio'su tıklama anında okunur — con-clave yolu da "Boş yok" senaryosunu uygular. */
+        var sc = document.querySelector('input[name="scenario"]:checked').value;
+        if (sc === "no-slots") renderNoSlots(body, h); else renderSlots(body);
+      });
       body.appendChild(b);
       setStatus("warn", "⚠️ con Cl@ve: dış giriş bekleniyor (demo simülasyonu).");
       return;
     }
-    if (scenario === "no-slots") {
-      body.appendChild(h);
-      var msg = el("div", null, "site-msg");
-      msg.appendChild(el("p", "En este momento no hay citas disponibles para la reserva sin cl@ve."));
-      var strong = el("strong", "SÍ TIENEN A SU DISPOSICIÓN MEDIANTE EL USO DE CL@VE, CITAS DISPONIBLES PARA SU RESERVA.", "red");
-      msg.appendChild(strong); body.appendChild(msg);
-      setStatus("err", "✗ BOŞ RANDEVU YOK (sin Cl@ve). Site, Cl@ve yolunda boş olduğunu söylüyor.");
-      logAttempt("sin-citas-sin-clave");
-      var row = el("div", null, "row");
-      var retry = el("button", "↻ Aynı bilgilerle baştan dene", "primary"); retry.type = "button";
-      retry.addEventListener("click", function () { resetToStep1(true); setStatus("info", "↻ Deneme #" + (state.attempt + 1) + " için bilgiler korundu, 1. adıma döndün. (Gerçekte sık retry yapma; site hızı sınırlar.)"); });
-      var sw = el("button", "Cl@ve ile dene (manuel giriş)", "secondary"); sw.type = "button";
-      sw.addEventListener("click", function () {
-        document.querySelector('input[value="con-clave"]').checked = true;
-        document.querySelector('input[value="con-clave"]').dispatchEvent(new Event("change", { bubbles: true }));
-        resetToStep1(true); setStatus("warn", "⚠️ Erişim con Cl@ve olarak değiştirildi; bilgiler korundu, baştan dene.");
-      });
-      row.appendChild(retry); row.appendChild(sw); body.appendChild(row);
-      return;
-    }
+    if (scenario === "no-slots") { renderNoSlots(body, h); return; }
     renderSlots(body);
   }
   function renderSlots(body) {
@@ -232,6 +259,32 @@
   });
   $("btnRestart5").addEventListener("click", function () { resetToStep1(true); });
 
+  /* --- 5b: GERÇEK MOD — resmi siteye ön-seçili açılış.
+     Panel rezervasyon YAPMAZ; seçimleri insanın tamamlaması için gerçek sayfayı yeni sekmede açar. */
+  $("btnRealSite").addEventListener("click", function () {
+    var path = $("province").value; /* value = gerçek yol, ör. /icpplustieb/citar?p=8&locale=es */
+    if (!path) { setStatus("err", "✗ Önce 1. adımdan il (provincia) seç."); return; }
+    var url = (D.siteBase || "https://sede.administracionespublicas.gob.es") + path;
+    var officeTxt = $("office").selectedOptions[0] ? $("office").selectedOptions[0].textContent : "Cualquier oficina";
+    var lines = [
+      "Gerçek resmi site yeni sekmede açılıyor:",
+      url,
+      "",
+      "Sitede sırayla bunları seç (paneldeki seçimlerin):",
+      "• Ofis: " + officeTxt,
+      "• Trámite: " + (state.tramite ? state.tramite.label + " (kod " + state.tramite.value + ")" : "—"),
+      "• Belge: " + state.docType + " · Erişim: " + (state.access === "con-clave" ? "con Cl@ve" : "sin Cl@ve"),
+      "",
+      "Son adımlar (takvim + CAPTCHA + onay) sende: bu panel otomatik rezervasyon yapmaz."
+    ];
+    var box = $("realChecklist");
+    box.hidden = false;
+    box.textContent = lines.join("\n");
+    window.open(url, "_blank", "noopener");
+    setStatus("warn", "🌐 GERÇEK MOD: resmi site yeni sekmede açıldı — ön-seçim kontrol listesi kartın altında.");
+    logAttempt("gercek-site-acildi");
+  });
+
   /* --- 6: iletisim + kod --- */
   function normPhone(v) {
     var p = v.replace(/[^\d+]/g, "");
@@ -249,24 +302,31 @@
   }
   $("btnSendCode").addEventListener("click", function () {
     var phone = normPhone($("phone").value), email = $("email").value.trim();
-    if ($("notifySms").checked && phone.length !== 9) { showErr("err6", "✗ SMS için geçerli 9 haneli İspanya numarası gir (örn. 612345678) veya SMS'i kapat."); return; }
-    if ($("notifyEmail").checked && email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { showErr("err6", "✗ E-posta biçimi hatalı."); return; }
+    var smsOn = $("notifySms").checked, mailOn = $("notifyEmail").checked;
+    if (!smsOn && !mailOn) { showErr("err6", "✗ Hiçbir kanal açık değil: kodu nerede göreceğini seçmek için en az birini işaretle."); return; }
+    if (smsOn && phone.length !== 9) { showErr("err6", "✗ SMS için geçerli 9 haneli İspanya numarası gir (örn. 612345678) veya SMS'i kapat."); return; }
+    if (mailOn && !email) { showErr("err6", "✗ E-posta bildirimi açık ama e-posta alanı boş: adres gir veya işareti kaldır."); return; }
+    if (mailOn && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { showErr("err6", "✗ E-posta biçimi hatalı."); return; }
     showErr("err6", "");
     state.code = String(Math.floor(100000 + Math.random() * 900000));
-    if ($("notifySms").checked) {
+    if (smsOn) {
       var sms = el("div", null, "sms");
       sms.appendChild(el("div", "SMS → +34 " + phone + " (simüle telefon kutusu)"));
       var cd = el("div", null, "code"); cd.textContent = state.code; sms.appendChild(cd);
       sms.appendChild(el("div", "Kodunu yukarıdaki alana yaz. Bu, sms24'teki paylaşılan numara değildir; tamamen yerelde üretilir."));
       pushInbox("smsInbox", sms);
     }
-    if ($("notifyEmail").checked && email) {
+    if (mailOn) {
       var m = el("div", null, "sms");
       m.appendChild(el("div", "E-posta → " + email + " (simüle)"));
-      m.appendChild(el("div", "Randevu özeti ve doğrulama kodu gönderildi (demo)."));
+      m.appendChild(el("div", "Randevu özeti ve doğrulama kodu:"));
+      /* E-posta yolu da kodu göstersin — SMS kapalıysa akışın önü açılmasın. */
+      var mc = el("div", null, "code"); mc.textContent = state.code; m.appendChild(mc);
       pushInbox("mailLog", m);
     }
-    setStatus("info", "📩 Kod gönderildi (simüle). Simüle SMS kutusundan alıp Onayla'ya bas.");
+    setStatus("info", "📩 Kod üretildi (simüle): " + state.code + " — " +
+      (smsOn ? "simüle SMS kutusu" : "") + (smsOn && mailOn ? " + " : "") + (mailOn ? "simüle e-posta" : "") +
+      " içinde. Onayla'ya bas.");
   });
   function finish(withContact) {
     $("step6").hidden = true; go("stepDone");
@@ -289,6 +349,31 @@
     $("smsInbox").innerHTML = ""; $("smsInbox").appendChild(el("p", "Henüz SMS yok.", "muted"));
     $("mailLog").innerHTML = ""; $("mailLog").appendChild(el("p", "Henüz e-posta yok.", "muted"));
     setStatus("idle", "Hazır. Yeni kişi için 1. adımdan başla (önceki bilgiler temizlendi).");
+  });
+
+  /* --- Yan panel: kayıt/hata dışa aktarımı (indirme seçeneği — test raporu için) --- */
+  $("btnExportLog").addEventListener("click", function () {
+    function errText(id) { var e = $(id); return e && !e.hidden ? e.textContent : ""; }
+    var data = {
+      exportedAt: new Date().toISOString(),
+      panel: "Cita PrevIA test paneli",
+      summary: {
+        il: $("sumProvince").textContent, ofis: $("sumOffice").textContent,
+        tramite: $("sumTramite").textContent, erisim: $("sumAccess").textContent,
+        belge: $("sumDoc").textContent, slot: $("sumSlot").textContent,
+        deneme: $("sumAttempt").textContent, sonDeneme: $("sumLast").textContent
+      },
+      status: { sinif: $("statusBox").className, metin: $("statusBox").textContent },
+      hatalar: { err1: errText("err1"), err2: errText("err2"), err4: errText("err4"), err6: errText("err6") },
+      denemeKaydi: Array.prototype.map.call($("attemptLog").children, function (li) { return li.textContent; })
+    };
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "cita-panel-kayit-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    setStatus("info", "📥 Kayıt indirildi: özet + hatalar + deneme kaydı (JSON).");
   });
 
   applyDocType(); summary();

@@ -1,0 +1,6 @@
+# Python
+__pycache__/
+*.pyc
+
+# Kişisel veri (oturum çerezi, NIE, uygulama şifresi) — asla commit edilmez
+monitor/config.json
