@@ -18,6 +18,8 @@
   ⚠️ Bu panel <strong>gerçek randevu oluşturmaz</strong> ve resmi siteye veri göndermez.
   Anti-bot atlanmaz, sms24 gibi paylaşılan numaralardan otomatik kod çekilmez (kodlar herkese açık olur).
   Amaç akışı yerelde test etmek: hata/olumsuz durumları yan panelde görmek.
+  <br><strong>Gerçek mod:</strong> 5. adımdaki <em>“Gerçek resmi siteyi aç”</em> ile seçimleriniz ön-seçili olarak
+  resmi sitede yeni sekmede açılır; takvim + CAPTCHA ve onay adımı size aittir.
 </div>
 
 <main class="layout">
@@ -103,6 +105,10 @@
         <button type="button" class="danger" id="btnAnular">Anular Cita</button>
         <button type="button" class="secondary" id="btnRestart5">Baştan başla</button>
       </div>
+      <div class="row">
+        <button type="button" class="primary" id="btnRealSite">🌐 Gerçek resmi siteyi aç (ön-seçili)</button>
+      </div>
+      <p class="hint realbox" id="realChecklist" hidden></p>
       <p class="hint">En yakın seçenek kuralı: slot çıkarsa <strong>en erken tarih + en erken saat</strong> seçilir.</p>
     </article>
 
@@ -176,6 +182,8 @@
     <div class="side-card">
       <h3>Deneme kaydı</h3>
       <ol id="attemptLog" class="log"></ol>
+      <button type="button" class="secondary" id="btnExportLog">📥 Kayıtları indir (JSON)</button>
+      <p class="hint">Özet + görünen hatalar + deneme kaydı tek dosyada iner — test raporu/geri bildirim için.</p>
     </div>
   </aside>
 </main>

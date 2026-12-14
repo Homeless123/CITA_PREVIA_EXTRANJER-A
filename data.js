@@ -1,12 +1,14 @@
 /* Veri: 1. sayfa il listesi (snippet), 2. sayfa Barcelona ofisleri,
    3. sayfa tramite gruplari. Kodlar option value'sundan; sira/index'ten turetilmez. */
 window.APP_DATA = {
+  /* Gerçek mod için resmi sitenin kök alanı (tek satırda değiştirilebilir). */
+  siteBase: "https://sede.administracionespublicas.gob.es",
   provinces: [
     ["A Coruña","/icpplus/citar?p=15&locale=es"],["Albacete","/icpplus/citar?p=2&locale=es"],
     ["Alicante","/icpco/citar?p=3&locale=es"],["Almería","/icpplus/citar?p=4&locale=es"],
     ["Araba","/icpplus/citar?p=1&locale=es"],["Asturias","/icpplus/citar?p=33&locale=es"],
     ["Ávila","/icpplus/citar?p=5&locale=es"],["Badajoz","/icpplus/citar?p=6&locale=es"],
-    ["Barcelona","/icpplustieb/citar?p=8&locale=es"],["Bizkaia","/icpplus/citar?p=48&locale=es"],
+    ["Barcelona","/icpplustieb/citar?p=8&locale=es","officesBarcelona"],["Bizkaia","/icpplus/citar?p=48&locale=es"],
     ["Burgos","/icpplus/citar?p=9&locale=es"],["Cáceres","/icpplus/citar?p=10&locale=es"],
     ["Cádiz","/icpplus/citar?p=11&locale=es"],["Cantabria","/icpplus/citar?p=39&locale=es"],
     ["Castellón","/icpplus/citar?p=12&locale=es"],["Ceuta","/icpplus/citar?p=51&locale=es"],

@@ -1,0 +1,45 @@
+{
+  "_yardim": "Bu dosyayı kopyalayın: cp config.example.json config.json — sonra tarayıcıdan yakaladığınız GERÇEK isteği doldurun. config.json gitignore'ludur (kişisel veri + oturum çerezi içerir), ASLA commit edilmemelidir.",
+
+  "target": {
+    "url": "YAKALADIINIZ_URL_AQUI https://sede.administracionespublicas.gob.es/...",
+    "method": "POST",
+    "headers": {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "Cookie": "YAKALADIINIZ_COOKIE_AQUI (oturum çerezleri — sadece sizde kalır)",
+      "Referer": "https://sede.administracionespublicas.gob.es/..."
+    },
+    "form": {
+      "YAKALADIINIZ_FORM_ALANLARI": "deger",
+      "_not": "Chrome > F12 > Network > isteğe sağ tık > Copy > Copy as form (veya payload alanındaki alanları buraya taşıyın)"
+    },
+    "timeout_seconds": 20
+  },
+
+  "detect": {
+    "_not": "Sitede gördüğünüz net metinleri yazın. 'yok' işaretleri önce kontrol edilir (yanlış alarm önlenir). Bilinmeyen yanıtta alarm ÇALINMAZ.",
+    "unavailable_markers": [
+      "no hay citas disponibles"
+    ],
+    "available_markers": [
+      "YAKALADIINIZ_VAR_MESAJI_ORNEG: calendario / Seleccione el día ..."
+    ]
+  },
+
+  "poll": {
+    "_not": "60 saniyenin altı otomatik olarak 60'a çekilir. Tavsiye: 120+ saniye.",
+    "interval_seconds": 120,
+    "max_backoff_seconds": 900
+  },
+
+  "email": {
+    "_not": "Gmail: myaccount.google.com > Güvenlik > İki adımlı doğrulama > Uygulama şifreleri > 'cita-monitor' oluşturun. Şifre SADECE bu dosyada durur (config.json gitignore'da).",
+    "smtp_host": "smtp.gmail.com",
+    "smtp_port": 587,
+    "username": "adresiniz@gmail.com",
+    "password": "16_HANELI_GMAIL_UYGULAMA_SIFRESI",
+    "from": "adresiniz@gmail.com",
+    "to": ["adresiniz@gmail.com"],
+    "subject_prefix": "[Cita PrevIA]"
+  }
+}
